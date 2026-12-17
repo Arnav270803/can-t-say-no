@@ -1,5 +1,5 @@
 import { motion, useAnimate, useMotionValue } from 'motion/react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Ref } from 'react'
 import { DodgeFx } from '../components/DodgeFx'
 import { GameTitle } from '../components/GameTitle'
 import { Hud } from '../components/Hud'
@@ -36,6 +36,11 @@ const MIN_DODGE_GAP_MS = 80
 const FX_LIFETIME_MS = 900
 const SPARK_COLORS = [C.pink, C.gold, C.blush, C.cream]
 const RECENT_SPOTS = 3
+/** Copy that NO lands on or within this many px of (its border and shadow) steps out of the way. */
+const TEXT_CLEARANCE = 10
+/** Hidden copy vanishes at once and comes back in a few pixel steps. */
+const VEIL = { duration: 0 }
+const UNVEIL = { duration: 0.24, ease: stepped(3) }
 
 interface DodgeOptions {
   /** counts as an attempt: grows YES, bumps the HUD counter, shows a taunt */
@@ -63,6 +68,8 @@ export function QuestionScreen({ onYes }: { onYes: (attempts: number) => void })
   const [yesMaxed, setYesMaxed] = useState(false)
   const [typed, setTyped] = useState(false)
   const [fx, setFx] = useState<FxItem[]>([])
+  /** where the runaway NO landed last (top-left) */
+  const [noSpot, setNoSpot] = useState<Point | null>(null)
 
   const noX = useMotionValue(0)
   const noY = useMotionValue(0)
@@ -71,6 +78,10 @@ export function QuestionScreen({ onYes }: { onYes: (attempts: number) => void })
   const yesRef = useRef<HTMLButtonElement>(null)
   const rowRef = useRef<HTMLDivElement>(null)
   const arenaRef = useRef<HTMLDivElement>(null)
+  const titleRef = useRef<HTMLDivElement>(null)
+  const hintRef = useRef<HTMLDivElement>(null)
+  /** copy currently hidden because NO is sitting on it */
+  const veiled = useRef({ title: false, hint: false })
   const timers = useRef(new Set<number>())
   // values the native event listeners read without re-subscribing
   const live = useRef({
@@ -166,6 +177,7 @@ export function QuestionScreen({ onYes }: { onYes: (attempts: number) => void })
       // teleport first, animate after: the finger is never on it when the tap lands
       noX.set(spot.x)
       noY.set(spot.y)
+      setNoSpot({ x: spot.x, y: spot.y })
       void animate(el, { scale: [0.3, 1.18, 1], opacity: [0.5, 1, 1] }, { duration: 0.28, ease: stepped(4) })
 
       const nextId = () => state.nextFxId++
@@ -261,6 +273,7 @@ export function QuestionScreen({ onYes }: { onYes: (attempts: number) => void })
       const blocked = [...avoidBoxes(), ...(yes ? [yes] : [])].some((b) => boxGap(box, b) < 8)
       const offscreen = box.left < 0 || box.top < 0 || box.right > vp.width || box.bottom > vp.height
       if (offscreen || blocked) dodge(null, { count: false, mode: 'touch', force: true })
+      else setNoSpot({ x: noX.get(), y: noY.get() }) // the copy may have moved under it
     }
 
     el.addEventListener('pointerdown', onPointerDown)
@@ -293,6 +306,25 @@ export function QuestionScreen({ onYes }: { onYes: (attempts: number) => void })
     const id = window.setTimeout(() => dodge(null, { count: false, mode: 'touch', force: true }), 320)
     return () => window.clearTimeout(id)
   }, [phase, escaped, dodge])
+
+  // Readable copy is never left half-covered: when NO lands on (or right next to)
+  // the footer hint or the title, that copy hides until NO moves on. Measured
+  // after layout, so it uses the hint's new wording (its width changes with
+  // attempts and YES's size, hence those deps).
+  useLayoutEffect(() => {
+    const el = noScope.current
+    const no = phase === 'armed' && el && noSpot ? boxFrom(noSpot.x, noSpot.y, el.offsetWidth, el.offsetHeight) : null
+    const sync = (key: 'title' | 'hint', block: HTMLElement | null) => {
+      if (!block) return
+      const hide =
+        !!no && [...block.children].some((line) => boxGap(no, line.getBoundingClientRect()) < TEXT_CLEARANCE)
+      if (veiled.current[key] === hide) return
+      veiled.current[key] = hide
+      void animate(block, { opacity: hide ? 0 : 1 }, hide ? VEIL : UNVEIL)
+    }
+    sync('title', titleRef.current)
+    sync('hint', hintRef.current)
+  }, [phase, noSpot, noScope, animate, attempts, yesScale, yesMaxed])
 
   const pressNoFirstTime = () => {
     if (phase !== 'idle') return
@@ -340,8 +372,12 @@ export function QuestionScreen({ onYes }: { onYes: (attempts: number) => void })
         </div>
       </Hud>
 
-      {/* the runaway NO only covers the title when there is nowhere else to go */}
-      <div data-dodge-soft className="mt-[clamp(14px,3.4dvh,34px)] flex shrink-0 flex-col items-center tiny:hidden">
+      {/* the runaway NO only covers the title when there is nowhere else to go, and then the title steps aside */}
+      <div
+        ref={titleRef}
+        data-dodge-soft
+        className="mt-[clamp(14px,3.4dvh,34px)] flex shrink-0 flex-col items-center tiny:hidden"
+      >
         <GameTitle size="compact" />
         <Tagline className="mt-3">stage 01 · the big question</Tagline>
       </div>
@@ -442,7 +478,13 @@ export function QuestionScreen({ onYes }: { onYes: (attempts: number) => void })
         </motion.div>
       </div>
 
-      <Hint phase={phase} dodges={dodges} growth={Math.round((yesScale - 1) * 100)} maxed={yesMaxed} />
+      <Hint
+        textRef={hintRef}
+        phase={phase}
+        dodges={dodges}
+        growth={Math.round((yesScale - 1) * 100)}
+        maxed={yesMaxed}
+      />
 
       {phase === 'armed' && (
         <OverlayPortal>
@@ -468,7 +510,16 @@ export function QuestionScreen({ onYes }: { onYes: (attempts: number) => void })
   )
 }
 
-function Hint({ phase, dodges, growth, maxed }: { phase: Phase; dodges: number; growth: number; maxed: boolean }) {
+interface HintProps {
+  phase: Phase
+  dodges: number
+  growth: number
+  maxed: boolean
+  /** the screen fades the hint out while NO sits on it */
+  textRef: Ref<HTMLDivElement>
+}
+
+function Hint({ phase, dodges, growth, maxed, textRef }: HintProps) {
   let top = 'CHOOSE WISELY'
   let bottom = 'INSERT HEART TO CONTINUE'
   if (phase === 'armed' && dodges === 0) {
@@ -483,7 +534,10 @@ function Hint({ phase, dodges, growth, maxed }: { phase: Phase; dodges: number; 
   }
 
   return (
-    <div className="mt-4 flex min-h-[40px] shrink-0 flex-col items-center justify-center gap-[10px] text-center font-pixel leading-none lg:min-h-[52px] lg:gap-[14px]">
+    <div
+      ref={textRef}
+      className="mt-4 flex min-h-[40px] shrink-0 flex-col items-center justify-center gap-[10px] text-center font-pixel leading-none lg:min-h-[52px] lg:gap-[14px]"
+    >
       <p className="flex items-center gap-3 text-[10px] text-gold lg:text-[13px]">
         {phase !== 'armed' && <PixelSprite sprite={ARROW_DOWN} className="w-[7px] animate-blink lg:w-[14px]" />}
         {top}

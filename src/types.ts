@@ -1,4 +1,22 @@
-export type Screen = 'loading' | 'question' | 'win'
+/** The loader, a question step (index into STEPS in flow.ts), or the win screen. */
+export type Scene = 'loading' | 'win' | number
+
+/** What a finished question step reports back; merged into the run's results. */
+export interface StepResult {
+  /** Q1: how many times she tried to press NO */
+  noAttempts?: number
+  /** Q2: where the slot machine landed (always 10) */
+  score?: number
+}
+
+/** Props every question step screen receives from the flow. */
+export interface StepProps {
+  /** 1-based position in the flow: shown as LEVEL n and STAGE 0n */
+  level: number
+  /** the stage's name, e.g. "the big question" (shown upper-case) */
+  stage: string
+  onDone: (result: StepResult) => void
+}
 
 /**
  * hold: screen fully covered (boot) · cover: blocks fill in ·

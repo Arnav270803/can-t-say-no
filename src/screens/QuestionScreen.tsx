@@ -18,7 +18,8 @@ import { C } from '../lib/palette'
 import { preloadPlayerPhoto } from '../lib/photo'
 import { sfx } from '../lib/sound'
 import { ARROW_DOWN, ARROW_RIGHT } from '../lib/sprites'
-import type { Box, FxItem, Point } from '../types'
+import { livesFor, stageLabel } from '../lib/stage'
+import type { Box, FxItem, Point, StepProps } from '../types'
 
 /** idle: NO still works · warned: "THINK AGAIN" is up · armed: NO can never be pressed again */
 type Phase = 'idle' | 'warned' | 'armed'
@@ -63,7 +64,7 @@ const avoidBoxes = () => boxesOf('[data-dodge-avoid]')
 /** NO lands on these only when there is nowhere else (the small title). */
 const softBoxes = () => boxesOf('[data-dodge-soft]')
 
-export function QuestionScreen({ onYes }: { onYes: (attempts: number) => void }) {
+export function QuestionScreen({ level, stage, onDone }: StepProps) {
   const [phase, setPhase] = useState<Phase>('idle')
   const [escaped, setEscaped] = useState(false)
   const [attempts, setAttempts] = useState(0)
@@ -386,14 +387,14 @@ export function QuestionScreen({ onYes }: { onYes: (attempts: number) => void })
     if (live.current.won || phase === 'warned') return
     live.current.won = true
     sfx.win()
-    onYes(live.current.attempts)
+    onDone({ noAttempts: live.current.attempts })
   }
 
   const dodges = Math.max(0, attempts - 1)
 
   return (
     <div className="screen" data-testid="screen-question">
-      <Hud left="LEVEL 1" right="PLAYER 2">
+      <Hud left={`LEVEL ${level}`} right="PLAYER 2" lives={livesFor(level)}>
         <div className="mt-3 flex h-[1em] justify-center" aria-live="polite">
           {attempts > 0 && (
             <motion.p
@@ -416,7 +417,7 @@ export function QuestionScreen({ onYes }: { onYes: (attempts: number) => void })
         className="mt-[clamp(14px,3.4dvh,34px)] flex shrink-0 flex-col items-center tiny:hidden"
       >
         <GameTitle size="compact" />
-        <Tagline className="mt-3">stage 01 · the big question</Tagline>
+        <Tagline className="mt-3">{stageLabel(level, stage)}</Tagline>
       </div>
 
       <div

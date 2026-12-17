@@ -4,15 +4,21 @@ import { CrtOverlay } from './components/CrtOverlay'
 import { FloatingHearts } from './components/FloatingHearts'
 import { PixelWipe } from './components/PixelWipe'
 import { SoundToggle } from './components/SoundToggle'
+import { STEPS } from './flow'
 import { OverlayRootContext } from './lib/overlay'
 import { LoadingScreen } from './screens/LoadingScreen'
-import { QuestionScreen } from './screens/QuestionScreen'
 import { WinScreen } from './screens/WinScreen'
-import type { Screen, WipePhase } from './types'
+import type { Scene, StepResult, WipePhase } from './types'
 
-/** ?play skips the loader and goes straight to the question. */
-const initialScreen = (): Screen =>
-  new URLSearchParams(window.location.search).has('play') ? 'question' : 'loading'
+/** ?q=N jumps straight to question N (for testing); ?play skips the loader to question 1. */
+function initialScene(): Scene {
+  const params = new URLSearchParams(window.location.search)
+  const q = Number(params.get('q'))
+  if (params.has('q') && Number.isInteger(q)) return Math.min(STEPS.length, Math.max(1, q)) - 1
+  return params.has('play') ? 0 : 'loading'
+}
+
+const sceneKey = (scene: Scene) => (typeof scene === 'number' ? STEPS[scene].id : scene)
 
 /** Resolves once both pixel fonts are in (or after `timeoutMs`), so the boot reveal never shows fallback type. */
 function fontsReady(timeoutMs: number): Promise<void> {
@@ -25,11 +31,11 @@ function fontsReady(timeoutMs: number): Promise<void> {
 
 export default function App() {
   const reduced = useReducedMotion() ?? false
-  const [screen, setScreen] = useState<Screen>(initialScreen)
-  const [attempts, setAttempts] = useState(0)
+  const [scene, setScene] = useState<Scene>(initialScene)
+  const [results, setResults] = useState<StepResult>({})
   const [wipe, setWipe] = useState<WipePhase>('hold')
   const [overlayRoot, setOverlayRoot] = useState<HTMLElement | null>(null)
-  const pending = useRef<Screen | null>(null)
+  const pending = useRef<Scene | null>(null)
 
   // Boot: the screen starts covered in pixels and dissolves in once the fonts are ready.
   useEffect(() => {
@@ -43,7 +49,7 @@ export default function App() {
   }, [])
 
   /** Pixel-wipe to another screen. Calls made mid-transition are queued. */
-  const go = useCallback((next: Screen) => {
+  const go = useCallback((next: Scene) => {
     pending.current = next
     setWipe((phase) => (phase === 'idle' ? 'cover' : phase))
   }, [])
@@ -51,17 +57,18 @@ export default function App() {
   const onCovered = useCallback(() => {
     const next = pending.current
     pending.current = null
-    if (next) setScreen(next)
+    if (next !== null) setScene(next)
     setWipe('reveal')
   }, [])
 
-  const onRevealed = useCallback(() => setWipe(pending.current ? 'cover' : 'idle'), [])
+  const onRevealed = useCallback(() => setWipe(pending.current !== null ? 'cover' : 'idle'), [])
 
-  const toQuestion = useCallback(() => go('question'), [go])
-  const toWin = useCallback(
-    (count: number) => {
-      setAttempts(count)
-      go('win')
+  const toFirstStep = useCallback(() => go(0), [go])
+  /** A step finished: keep what it reported, then on to the next step (or the win screen). */
+  const finishStep = useCallback(
+    (index: number, result: StepResult) => {
+      setResults((prev) => ({ ...prev, ...result }))
+      go(index + 1 < STEPS.length ? index + 1 : 'win')
     },
     [go],
   )
@@ -75,16 +82,16 @@ export default function App() {
 
           <AnimatePresence mode="wait" initial={false}>
             <motion.main
-              key={screen}
+              key={sceneKey(scene)}
               className="absolute inset-0"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: reduced ? 0.2 : 0 }}
             >
-              {screen === 'loading' && <LoadingScreen onStart={toQuestion} />}
-              {screen === 'question' && <QuestionScreen onYes={toWin} />}
-              {screen === 'win' && <WinScreen attempts={attempts} onReplay={toQuestion} />}
+              {scene === 'loading' && <LoadingScreen onStart={toFirstStep} />}
+              {typeof scene === 'number' && <StepScene index={scene} onDone={finishStep} />}
+              {scene === 'win' && <WinScreen attempts={results.noAttempts ?? 0} onReplay={toFirstStep} />}
             </motion.main>
           </AnimatePresence>
 
@@ -98,4 +105,10 @@ export default function App() {
       </OverlayRootContext>
     </MotionConfig>
   )
+}
+
+/** Renders question step `index` from the flow. */
+function StepScene({ index, onDone }: { index: number; onDone: (index: number, result: StepResult) => void }) {
+  const { Screen, stage } = STEPS[index]
+  return <Screen level={index + 1} stage={stage} onDone={(result) => onDone(index, result)} />
 }

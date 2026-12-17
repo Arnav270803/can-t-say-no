@@ -239,6 +239,12 @@
     --u: 3px;
     --lift: 4px;
   }
+  .px-btn:disabled {
+    cursor: default;
+    opacity: 0.45;
+    translate: none;
+    --lift: 6px;
+  }
 
   /* ---------- panels: double stepped border + hard shadow ---------- */
   .px-panel {
@@ -416,6 +422,121 @@
     }
   }
 
+  /* ---------- Q3 date map (values from reference/q3-c2.html) ---------- */
+  .date-map {
+    --ring: var(--color-cream);
+    --ring2: var(--color-pink);
+    background: linear-gradient(180deg, #2a1a3a 0%, #3a1530 40%, #2b0a1e 100%);
+    box-shadow:
+      0 -4px 0 0 var(--ring),
+      0 4px 0 0 var(--ring),
+      -4px 0 0 0 var(--ring),
+      4px 0 0 0 var(--ring),
+      0 0 0 4px var(--ring2),
+      0 -8px 0 0 var(--ring2),
+      0 8px 0 0 var(--ring2),
+      -8px 0 0 0 var(--ring2),
+      8px 0 0 0 var(--ring2);
+  }
+  .date-map--gold {
+    --ring2: var(--color-gold);
+  }
+  .map-pad {
+    --pad-ring: var(--color-blush);
+    --pad-ring2: var(--color-pink-dark);
+    background: radial-gradient(circle at 50% 40%, var(--color-wine-600), #2a0819 75%);
+    box-shadow:
+      0 -3px 0 0 var(--pad-ring),
+      0 3px 0 0 var(--pad-ring),
+      -3px 0 0 0 var(--pad-ring),
+      3px 0 0 0 var(--pad-ring),
+      0 0 0 3px var(--pad-ring2),
+      4px 4px 0 3px rgb(0 0 0 / 0.45);
+  }
+  .map-label {
+    font-family: var(--font-pixel);
+    line-height: 1.45;
+    color: var(--color-cream);
+    background: rgb(14 2 9 / 0.8);
+    white-space: nowrap;
+  }
+  /* subtitles have no plate (as on the concept): a dark outline keeps them readable over a gold road */
+  .map-sub {
+    text-shadow:
+      1px 0 0 var(--color-wine-950),
+      -1px 0 0 var(--color-wine-950),
+      0 1px 0 var(--color-wine-950),
+      0 -1px 0 var(--color-wine-950),
+      1px 1px 0 var(--color-wine-950),
+      -1px -1px 0 var(--color-wine-950),
+      1px -1px 0 var(--color-wine-950),
+      -1px 1px 0 var(--color-wine-950);
+  }
+  /* the stop she's heading to (or hovering) lights up gold */
+  .map-node[data-hot] .map-pad {
+    --pad-ring: var(--color-gold-light);
+    --pad-ring2: var(--color-gold-dark);
+  }
+  .map-node[data-hot] .map-label {
+    color: var(--color-gold);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .map-stop:hover .map-pad {
+      --pad-ring: var(--color-gold-light);
+      --pad-ring2: var(--color-gold-dark);
+    }
+    .map-stop:hover .map-label {
+      color: var(--color-gold);
+    }
+  }
+  .map-start {
+    background: var(--color-pink);
+    box-shadow:
+      0 0 0 3px var(--color-cream),
+      4px 4px 0 3px rgb(0 0 0 / 0.45);
+  }
+  .map-chip {
+    position: relative;
+    font-family: var(--font-pixel);
+    line-height: 1;
+    background: var(--color-wine-700);
+    color: var(--color-blush);
+    box-shadow: 0 0 0 2px var(--color-pink-dark);
+  }
+  /* the chips are tiny on a phone: an invisible, taller hit area (mostly below them) */
+  .map-chip::before {
+    content: '';
+    position: absolute;
+    inset: -3px -2px -16px;
+  }
+  .map-chip[aria-pressed='true'] {
+    background: var(--color-gold);
+    color: var(--color-wine-950);
+    box-shadow: 0 0 0 2px var(--color-gold-dark);
+  }
+  /* parked at the movies without a showtime: the chips call for one */
+  .map-chip--call {
+    animation: chip-call 0.9s steps(1, end) infinite;
+  }
+  @keyframes chip-call {
+    50% {
+      color: var(--color-gold);
+      box-shadow: 0 0 0 2px var(--color-gold);
+    }
+  }
+  .map-bubble {
+    border: 3px solid var(--color-gold);
+    background: var(--color-wine-950);
+    box-shadow: 3px 3px 0 rgb(0 0 0 / 0.5);
+  }
+  .date-ticket {
+    background: var(--color-cream);
+    color: var(--color-wine-950);
+    box-shadow:
+      0 0 0 3px var(--color-gold-dark),
+      6px 6px 0 rgb(0 0 0 / 0.45);
+  }
+
   /* ---------- CRT layer ---------- */
   .crt {
     position: fixed;
@@ -567,6 +688,7 @@
   .marquee-bulb--chase,
   .marquee-bulb--flash,
   .jackpot-flash,
+  .map-chip--call,
   .crt-scan,
   .floor,
   .pixel-star,

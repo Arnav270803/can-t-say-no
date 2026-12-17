@@ -3,8 +3,11 @@ import { stepped } from '../lib/easing'
 import { BounceText } from './BounceText'
 
 interface GameTitleProps {
-  /** hero: two big lines (loading) · stacked: two smaller lines (Q2) · compact: one small line (Q1) */
-  size: 'hero' | 'stacked' | 'compact'
+  /**
+   * hero: two big lines (loading) · stacked: two smaller lines (Q2) ·
+   * snug: stacked a size down (Q3) · compact: one small line (Q1)
+   */
+  size: 'hero' | 'stacked' | 'snug' | 'compact'
   /** Called on every tap of the title (the loader counts them). */
   onTap?: () => void
   className?: string
@@ -26,12 +29,12 @@ export function GameTitle({ size, onTap, className = '' }: GameTitleProps) {
     )
   }
 
-  if (size === 'stacked') {
+  if (size === 'stacked' || size === 'snug') {
     return (
       <h1
         ref={scope}
         aria-label={LABEL}
-        className={`text-center font-pixel text-[30px] leading-[1.3] text-pink text-px-shadow ${className}`}
+        className={`text-center font-pixel ${size === 'snug' ? 'text-[26px]' : 'text-[30px]'} leading-[1.3] text-pink text-px-shadow ${className}`}
       >
         <BounceText text="CAN’T" delay={0.1} stagger={0.04} />
         <br />

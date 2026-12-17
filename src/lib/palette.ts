@@ -14,4 +14,5 @@ export const C = {
   goldLight: '#fff0c2',
   goldDark: '#c48f22',
   cream: '#fff3e6',
+  lilac: '#e2bfd6',
 } as const

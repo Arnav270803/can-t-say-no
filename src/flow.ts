@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react'
+import { DateMapScreen } from './screens/DateMapScreen'
 import { QuestionScreen } from './screens/QuestionScreen'
 import { SlotScreen } from './screens/SlotScreen'
 import type { StepProps } from './types'
@@ -19,4 +20,5 @@ export interface Step {
 export const STEPS: Step[] = [
   { id: 'q1', stage: 'the big question', Screen: QuestionScreen },
   { id: 'q2', stage: 'love slots', Screen: SlotScreen },
+  { id: 'q3', stage: 'date map', Screen: DateMapScreen },
 ]

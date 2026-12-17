@@ -117,6 +117,7 @@ function play(fn: (ac: AudioContext) => void) {
 
 const WIN_NOTES = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5]
 const JACKPOT_NOTES = [783.99, 987.77, 1174.66, 1567.98, 1174.66, 1567.98, 1975.53]
+const ARRIVE_NOTES = [783.99, 1046.5, 1318.51]
 
 export const sfx = {
   blip: () => play((ac) => tone(ac, { freq: 880, dur: 0.06 })),
@@ -165,5 +166,17 @@ export const sfx = {
       tone(ac, { freq: 2093, start: end, dur: 0.08, type: 'triangle', vol: 0.05 })
       tone(ac, { freq: 2637, start: end + 0.08, dur: 0.4, type: 'triangle', vol: 0.05 })
       tone(ac, { freq: 783.99, start: end, dur: 0.5, vol: 0.05 })
+    }),
+  /** one putt of the little car's engine (repeats while it drives) */
+  putt: () =>
+    play((ac) => {
+      thud(ac, { cutoff: 380, dur: 0.07, vol: 0.14 })
+      tone(ac, { freq: 98, to: 70, dur: 0.07, vol: 0.035 })
+    }),
+  /** the car pulls up at a stop */
+  arrive: () =>
+    play((ac) => {
+      ARRIVE_NOTES.forEach((freq, i) => tone(ac, { freq, start: i * 0.07, dur: 0.1, type: 'triangle', vol: 0.07 }))
+      tone(ac, { freq: 1567.98, start: ARRIVE_NOTES.length * 0.07, dur: 0.32, vol: 0.04 })
     }),
 }

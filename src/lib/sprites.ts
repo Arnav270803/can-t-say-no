@@ -276,6 +276,8 @@ export const ARROW_DOWN: Sprite = {
   palette: { X: C.gold },
 }
 
+export const ARROW_UP: Sprite = { rows: [...ARROW_DOWN.rows].reverse(), palette: ARROW_DOWN.palette }
+
 export const STAR: Sprite = {
   rows: ['..X..', '..X..', 'XXXXX', '.XXX.', '.X.X.'],
   palette: { X: C.gold },
@@ -285,3 +287,96 @@ export const WARNING: Sprite = {
   rows: ['...X...', '..XXX..', '..X.X..', '.XX.XX.', '.XXXXX.', 'XXX.XXX', 'XXXXXXX'],
   palette: { X: C.wine950 },
 }
+
+/* ---------------- Q3 date map (rows and colours from reference/q3-common.js) ---------------- */
+
+const MAP_PALETTE = {
+  S: C.blush, // steam
+  C: C.cream,
+  D: '#d9c3b0', // cup shade
+  W: '#7a3b1e', // coffee, clapper stripes, boats
+  P: C.pink,
+  K: C.wine950,
+  M: '#6b4a60', // mountain
+  m: C.lilac, // snow
+  T: '#3f8f4a', // trees
+  L: '#3a7bd5', // water
+  h: C.blush, // headlights
+  R: C.gold, // car body
+}
+
+const mapSprite = (rows: readonly string[]): Sprite => ({ rows, palette: MAP_PALETTE })
+
+/** 12 x 12 */
+export const COFFEE = mapSprite([
+  '..S.S.S.....',
+  '...S.S......',
+  '..S.S.S.....',
+  '............',
+  '.CCCCCCCCCC.',
+  'CDWWWWWWWWCC',
+  'CDWWWWWWWWCC',
+  'CDWWWWWWWWCC',
+  '.CWWWWWWWWC.',
+  '..CWWWWWWC..',
+  '...CCCCCC...',
+  '..PPPPPPPP..',
+])
+
+/** 12 x 10 */
+export const CLAPPER = mapSprite([
+  'KKWKWWKWWKKK',
+  'KWKWWKWWKWKK',
+  'KKKKKKKKKKKK',
+  'KCCCCCCCCCCK',
+  'KCCCCCCCCCCK',
+  'KCCKKCCCCCCK',
+  'KCCCCKKCCCCK',
+  'KCCCCCCKKCCK',
+  'KCCCCCCCCCCK',
+  'KKKKKKKKKKKK',
+])
+
+/** 12 x 12 */
+export const LAKE = mapSprite([
+  '.....MM.....',
+  '....MMMM....',
+  '...MMMMMM...',
+  '..MMmMMMMM..',
+  '.MMMMMMMMMM.',
+  'MMMMMMMMMMMM',
+  '..TTTTTTTT..',
+  '............',
+  'LLLLLLLLLLLL',
+  '.LWWLLLLWWL.',
+  'LLLLLLLLLLLL',
+  '.LLWWLLLLWL.',
+])
+
+/** 12 x 10 */
+export const HILLS = mapSprite([
+  '............',
+  '......M.....',
+  '.....MMM....',
+  '....MMmMM...',
+  '...MMMMMMM..',
+  '..MM.MMMMmM.',
+  '....TTT.....',
+  '...TTTTT....',
+  '..TTTTTTTTT.',
+  'TTTTTTTTTTTT',
+])
+
+/** 16 x 10, the same both ways round */
+export const CAR = mapSprite([
+  '.....KKKKKK.....',
+  '....KCCCCCCK....',
+  '...KCCCCCCCCK...',
+  '...KCCCCCCCCK...',
+  'PRRRRRRRRRRRRRRP',
+  'PhRRRRRRRRRRRRhP',
+  'PRRRRRRRRRRRRRRP',
+  '.PPP........PPP.',
+  '.PKK........KKP.',
+  '..KK........KK..',
+])

@@ -6,6 +6,7 @@ import { PixelWipe } from './components/PixelWipe'
 import { SoundToggle } from './components/SoundToggle'
 import { STEPS } from './flow'
 import { OverlayRootContext } from './lib/overlay'
+import { unlockAudioOnFirstGesture } from './lib/sound'
 import { LoadingScreen } from './screens/LoadingScreen'
 import { WinScreen } from './screens/WinScreen'
 import type { Answers, Scene, WipePhase } from './types'
@@ -37,6 +38,9 @@ export default function App() {
   const [wipe, setWipe] = useState<WipePhase>('hold')
   const [overlayRoot, setOverlayRoot] = useState<HTMLElement | null>(null)
   const pending = useRef<Scene | null>(null)
+
+  // Sound is on from the start: her first tap, click or key press anywhere unlocks it.
+  useEffect(() => unlockAudioOnFirstGesture(), [])
 
   // Boot: the screen starts covered in pixels and dissolves in once the fonts are ready.
   useEffect(() => {

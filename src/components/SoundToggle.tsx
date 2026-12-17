@@ -4,7 +4,7 @@ import { SPEAKER_OFF, SPEAKER_ON } from '../lib/sprites'
 import { PixelButton } from './PixelButton'
 import { PixelSprite } from './PixelSprite'
 
-/** Corner mute switch. Sound starts off. */
+/** Corner mute switch. Sound starts on (unless she muted it herself before). */
 export function SoundToggle() {
   const muted = useSyncExternalStore(subscribeSound, isMuted, isMuted)
 

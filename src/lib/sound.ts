@@ -1,16 +1,32 @@
 /**
- * Tiny 8-bit sound kit on WebAudio oscillators. Starts MUTED; the audio
- * context is only created once the player unmutes (a user gesture, so
- * iOS lets it play).
+ * Tiny 8-bit sound kit on WebAudio oscillators. Sound starts ON; only a mute
+ * she picks herself is remembered. Browsers keep audio locked until the first
+ * user gesture, so the audio context is created on her first tap, click or key
+ * press (see unlockAudioOnFirstGesture) and never before.
  */
 
 type Listener = () => void
 type WebkitWindow = Window & { webkitAudioContext?: typeof AudioContext }
+type ActivationNavigator = Navigator & { userActivation?: { hasBeenActive: boolean } }
 
-let muted = true
+const MUTE_KEY = 'cant-say-no:muted'
+
+/** Her own earlier mute, if she chose one (private mode etc.: nothing remembered, sound on). */
+function savedMute(): boolean {
+  try {
+    return window.localStorage.getItem(MUTE_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+let muted = savedMute()
 let ctx: AudioContext | null = null
 let noiseBuffer: AudioBuffer | null = null
 const listeners = new Set<Listener>()
+
+/** Has she tapped, clicked or pressed a key yet? (browsers without the API: assume so) */
+const hasGesture = (): boolean => (navigator as ActivationNavigator).userActivation?.hasBeenActive ?? true
 
 export function subscribeSound(listener: Listener): () => void {
   listeners.add(listener)
@@ -23,18 +39,51 @@ export const isMuted = (): boolean => muted
 
 export function setMuted(next: boolean): void {
   muted = next
+  try {
+    if (next) window.localStorage.setItem(MUTE_KEY, '1')
+    else window.localStorage.removeItem(MUTE_KEY)
+  } catch {
+    // storage blocked: the choice just isn't remembered
+  }
   if (!next) audio()
   listeners.forEach((listener) => listener())
 }
 
+/** The audio context, created or resumed once she has interacted (before that: null, so no locked context or console warning). */
 function audio(): AudioContext | null {
+  if (!hasGesture()) return null
   if (!ctx) {
     const Ctor = window.AudioContext ?? (window as WebkitWindow).webkitAudioContext
     if (!Ctor) return null
     ctx = new Ctor()
   }
-  if (ctx.state === 'suspended') void ctx.resume()
+  if (ctx.state === 'suspended') void ctx.resume().catch(() => undefined)
   return ctx
+}
+
+const GESTURES = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'] as const
+
+/**
+ * Unlocks audio on her first tap, click or key press anywhere (e.g. PRESS START),
+ * so sounds play from then on without touching the toggle. The listeners are
+ * passive and go away once the context is running. Returns a cleanup.
+ */
+export function unlockAudioOnFirstGesture(): () => void {
+  const stop = () => GESTURES.forEach((type) => window.removeEventListener(type, unlock, true))
+  function unlock() {
+    // muted: nothing to unlock yet (turning sound on with the toggle is a gesture of its own)
+    if (muted) return
+    // a touch only counts as a gesture once the finger lifts: wait for the next event
+    const ac = audio()
+    if (!ac) return
+    if (ac.state === 'running') return stop()
+    void ac.resume().then(
+      () => ac.state === 'running' && stop(),
+      () => undefined,
+    )
+  }
+  GESTURES.forEach((type) => window.addEventListener(type, unlock, { capture: true, passive: true }))
+  return stop
 }
 
 interface ToneOptions {

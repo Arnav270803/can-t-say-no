@@ -315,6 +315,13 @@
     overflow: hidden;
     background: var(--color-cream);
   }
+  /* spinning strip: the symbol on the payline is bright, its neighbours peek in faintly (concept frame B) */
+  .reel-cell {
+    opacity: 0.3;
+  }
+  .reel-cell[data-bright] {
+    opacity: 1;
+  }
   /* curved-glass shading, drawn over the spinning symbols */
   .slot-reel::after {
     content: '';

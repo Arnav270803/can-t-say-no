@@ -40,11 +40,23 @@ interface PixelConfettiProps {
   ref?: Ref<ConfettiHandle>
   /** party: pixel confetti and a gentle heart rain (win screen) · jackpot: coins and hearts, rain on demand */
   variant?: 'party' | 'jackpot'
+  /** CSS selector for elements no piece is ever drawn over (e.g. a HUD with no backing panel) */
+  quiet?: string
   className?: string
 }
 
+interface Zone {
+  left: number
+  top: number
+  right: number
+  bottom: number
+}
+
+const QUIET_PAD = 4 // px kept clear around quiet elements
+const QUIET_REFRESH_MS = 250 // re-measure quiet elements this often (layout can change)
+
 /** Full-screen canvas of pixel confetti. */
-export function PixelConfetti({ ref, variant = 'party', className = '' }: PixelConfettiProps) {
+export function PixelConfetti({ ref, variant = 'party', quiet, className = '' }: PixelConfettiProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const particles = useRef<Particle[]>([])
   const rain = useRef({ until: 0, trickle: false })
@@ -115,6 +127,24 @@ export function PixelConfetti({ ref, variant = 'party', className = '' }: PixelC
     let raf = 0
     let last = performance.now()
     let rainClock = 0
+    let zones: Zone[] = []
+    let zonesAt = -Infinity
+    const measureZones = (now: number) => {
+      if (!quiet || now - zonesAt < QUIET_REFRESH_MS) return
+      zonesAt = now
+      const origin = canvas.getBoundingClientRect()
+      zones = [...document.querySelectorAll(quiet)].map((el) => {
+        const r = el.getBoundingClientRect()
+        return {
+          left: r.left - origin.left - QUIET_PAD,
+          top: r.top - origin.top - QUIET_PAD,
+          right: r.right - origin.left + QUIET_PAD,
+          bottom: r.bottom - origin.top + QUIET_PAD,
+        }
+      })
+    }
+    const inQuietZone = (x: number, y: number, w: number, h: number) =>
+      zones.some((z) => x < z.right && x + w > z.left && y < z.bottom && y + h > z.top)
 
     const drop = (kind: Kind, fast: boolean) => {
       particles.current.push({
@@ -155,6 +185,7 @@ export function PixelConfetti({ ref, variant = 'party', className = '' }: PixelC
         }
       }
 
+      measureZones(now)
       ctx.clearRect(0, 0, width, height)
       for (let i = list.length - 1; i >= 0; i--) {
         const p = list[i]
@@ -172,6 +203,8 @@ export function PixelConfetti({ ref, variant = 'party', className = '' }: PixelC
         }
         const x = snap(p.x)
         const y = snap(p.y)
+        // still falls, but is never drawn over a quiet element
+        if (zones.length && inQuietZone(x, y, p.kind === 'heart' ? (p.size * 7) / 6 : p.size, p.size)) continue
         if (p.kind === 'heart') {
           ctx.fillStyle = p.color
           const unit = p.size / 6
@@ -205,7 +238,7 @@ export function PixelConfetti({ ref, variant = 'party', className = '' }: PixelC
       cancelAnimationFrame(raf)
       observer.disconnect()
     }
-  }, [reduced, jackpot])
+  }, [reduced, jackpot, quiet])
 
   return (
     <canvas

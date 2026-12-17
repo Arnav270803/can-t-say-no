@@ -11,12 +11,14 @@ interface HudProps {
 
 /**
  * Arcade status bar: player info on the sides, pixel-heart lives in the middle.
- * The runaway NO never lands on it (data-dodge-avoid), so the counter stays readable.
+ * The runaway NO never lands on it (data-dodge-avoid) and confetti is never drawn
+ * over it (data-confetti-quiet), so it always stays readable.
  */
 export function Hud({ left, right, lives = 3, maxLives = 5, children }: HudProps) {
   return (
     <div
       data-dodge-avoid
+      data-confetti-quiet
       className="w-full max-w-[560px] shrink-0 font-pixel text-[10px] leading-none text-blush md:text-[12px] lg:max-w-[672px] lg:text-[14px]"
     >
       <div className="flex items-center justify-between gap-3">

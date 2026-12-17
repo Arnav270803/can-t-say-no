@@ -3,10 +3,11 @@ import { useCallback, useImperativeHandle, useRef, type PointerEvent, type Ref }
 import { stepped } from '../lib/easing'
 
 export interface LeverHandle {
-  /** slam the knob to the bottom */
-  pull: () => void
-  /** spring back to the top */
-  reset: () => void
+  /**
+   * Slams the knob to the bottom and resolves when it lands. If it is already
+   * down (pulling again after a jackpot) it springs up first.
+   */
+  pull: () => Promise<void>
 }
 
 interface SlotLeverProps {
@@ -31,13 +32,14 @@ export function SlotLever({ ref, onPull, disabled }: SlotLeverProps) {
   useImperativeHandle(
     ref,
     () => ({
-      pull() {
-        if (reduced) travel.set(maxTravel())
-        else void animate(travel, maxTravel(), { duration: 0.12, ease: stepped(3) })
-      },
-      reset() {
-        if (reduced) travel.set(0)
-        else void animate(travel, 0, { type: 'spring', stiffness: 380, damping: 13 })
+      async pull() {
+        const max = maxTravel()
+        if (reduced) {
+          travel.set(max)
+          return
+        }
+        if (travel.get() >= max - 1) await animate(travel, 0, { duration: 0.16, ease: stepped(3) })
+        await animate(travel, max, { duration: 0.12, ease: stepped(3) })
       },
     }),
     [reduced, travel, maxTravel],
@@ -62,7 +64,7 @@ export function SlotLever({ ref, onPull, disabled }: SlotLeverProps) {
     if (!d || d.moved <= DRAG_SLOP) return // a tap: the click handler pulls
     wasDrag.current = true
     if (travel.get() >= maxTravel() / 2) onPull()
-    else void animate(travel, 0, { type: 'spring', stiffness: 380, damping: 13 })
+    else void animate(travel, d.from, { type: 'spring', stiffness: 380, damping: 13 })
   }
   const onClick = () => {
     if (wasDrag.current) {
@@ -83,19 +85,19 @@ export function SlotLever({ ref, onPull, disabled }: SlotLeverProps) {
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
       onClick={onClick}
-      className="relative w-[46px] shrink-0 cursor-grab touch-none select-none disabled:cursor-default short:w-[40px] lg:w-[54px]"
+      className="relative w-[46px] shrink-0 cursor-grab touch-none select-none disabled:cursor-default short:w-[40px] lg:w-[58px]"
     >
-      <div ref={trackRef} className="absolute inset-x-0 top-[6px] bottom-[30px] short:bottom-[16px] lg:bottom-[34px]">
+      <div ref={trackRef} className="absolute inset-x-0 top-[6px] bottom-[30px] short:bottom-[16px] lg:bottom-[36px]">
         <motion.span
           className="absolute inset-x-0 bottom-[20px] flex flex-col items-center"
           style={{ top: travel }}
           aria-hidden="true"
         >
-          <span className="lever-knob relative z-10 size-[34px] shrink-0 short:size-[28px] lg:size-[40px]" />
+          <span className="lever-knob relative z-10 size-[34px] shrink-0 short:size-[28px] lg:size-[44px]" />
           <span className="lever-rod -mt-1 w-[8px] flex-1 lg:w-[10px]" />
         </motion.span>
         <span
-          className="lever-base absolute bottom-0 left-1/2 h-[26px] w-[40px] -translate-x-1/2 short:h-[20px] short:w-[34px] lg:h-[30px] lg:w-[46px]"
+          className="lever-base absolute bottom-0 left-1/2 h-[26px] w-[40px] -translate-x-1/2 short:h-[20px] short:w-[34px] lg:h-[32px] lg:w-[50px]"
           aria-hidden="true"
         />
       </div>

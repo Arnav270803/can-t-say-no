@@ -30,13 +30,13 @@ export function PlayerPhoto({ size = 'lg', mood = 'smile' }: PlayerPhotoProps) {
 
   if (size === 'sm') {
     return (
-      <div className="px-mini-frame relative size-[76px] shrink-0 short:size-[60px] lg:size-[92px]">
+      <div className="px-mini-frame relative size-[76px] shrink-0 short:size-[60px] lg:size-[104px]">
         <div className="absolute inset-[3px] flex items-end justify-center overflow-hidden bg-[radial-gradient(circle_at_50%_40%,#5a1a42,#3d0f2b_70%)]">
           {missing ? (
             <PixelSprite
               sprite={AVATAR_MOODS[mood]}
               label={`${PLAYER_NAME}, pixel version (${mood})`}
-              className="w-[64px] short:w-[48px] lg:w-[80px]"
+              className="w-[64px] short:w-[48px] lg:w-[96px]"
             />
           ) : (
             photo

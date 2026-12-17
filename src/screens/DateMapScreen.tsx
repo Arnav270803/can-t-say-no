@@ -62,10 +62,10 @@ const MOVIE_LINES: Record<ShowTime, string> = {
 
 /** A finished plan, or null while the movie still needs a showtime. */
 const pickOf = (stop: DateStop, time: ShowTime | null): DatePick | null =>
-  stop !== 'movie' ? { stop } : time ? { stop, time } : null
+  stop !== 'movie' ? { pick: stop } : time ? { pick: stop, showtime: time } : null
 
-const reactionTo = (pick: DatePick): string =>
-  pick.stop === 'movie' ? (pick.time ? MOVIE_LINES[pick.time] : TEASES.movie) : STOP_LINES[pick.stop]
+const reactionTo = (date: DatePick): string =>
+  date.pick === 'movie' ? (date.showtime ? MOVIE_LINES[date.showtime] : TEASES.movie) : STOP_LINES[date.pick]
 
 interface StopInfo {
   stop: DateStop
@@ -100,10 +100,10 @@ const LABEL = 'map-label px-[5px] py-[3px] text-[8px] short:text-[7px] lg:px-[6p
 export function DateMapScreen({ level, stage, saved, onUpdate, onDone }: StepProps) {
   const reduced = useReducedMotion() ?? false
   // back here again (PLAY AGAIN)? the plan she made is still on the map
-  const [restored] = useState(() => (isCompletePick(saved.date) ? saved.date : null))
+  const [restored] = useState(() => (isCompletePick(saved.q3) ? saved.q3 : null))
   const [state, setState] = useState<MapState>(restored ? 'arrived' : 'select')
-  const [target, setTarget] = useState<DateStop | null>(restored?.stop ?? null)
-  const [time, setTime] = useState<ShowTime | null>(restored?.time ?? null)
+  const [target, setTarget] = useState<DateStop | null>(restored?.pick ?? null)
+  const [time, setTime] = useState<ShowTime | null>(restored?.showtime ?? null)
   /** after the first arrival the ticket and CONTINUE take the big dialog's place */
   const [planned, setPlanned] = useState(restored !== null)
   const [touched, setTouched] = useState(restored !== null)
@@ -124,12 +124,12 @@ export function DateMapScreen({ level, stage, saved, onUpdate, onDone }: StepPro
     alive: true,
     done: false,
     token: 0,
-    target: (restored?.stop ?? null) as DateStop | null,
-    time: (restored?.time ?? null) as ShowTime | null,
+    target: (restored?.pick ?? null) as DateStop | null,
+    time: (restored?.showtime ?? null) as ShowTime | null,
     /** where the car stands: a stop, 'home' beside START, or null while it drives */
-    parked: (restored?.stop ?? 'home') as DateStop | 'home' | null,
+    parked: (restored?.pick ?? 'home') as DateStop | 'home' | null,
     /** the route it's on (they all leave START the same way) */
-    route: (restored?.stop ?? 'coffee') as DateStop,
+    route: (restored?.pick ?? 'coffee') as DateStop,
     trail: restored !== null,
     anim: null as ReturnType<typeof animate> | null,
     putt: 0,
@@ -249,7 +249,7 @@ export function DateMapScreen({ level, stage, saved, onUpdate, onDone }: StepPro
       setPlanned(true)
       setLine(pick ? reactionTo(pick) : TEASES.movie)
       // straight into the run's results, so the win screen (and a replay) can show it
-      if (pick) onUpdate({ date: pick })
+      if (pick) onUpdate({ q3: pick })
     },
     [onUpdate],
   )
@@ -336,7 +336,7 @@ export function DateMapScreen({ level, stage, saved, onUpdate, onDone }: StepPro
     if (!pick) return
     s.done = true
     sfx.start()
-    onDone({ date: pick })
+    onDone({ q3: pick })
   }
 
   const roads = useMemo(() => (size.w > 0 ? roadPaths(size) : []), [size])
@@ -348,7 +348,7 @@ export function DateMapScreen({ level, stage, saved, onUpdate, onDone }: StepPro
       ? 'WORLD 3-1 · PICK A STOP'
       : `${state === 'driving' ? 'EN ROUTE' : 'ARRIVED'} · ${STOP_NAME[target]}`
   const ticket =
-    target === 'movie' && !time ? `${STOP_NAME.movie} · SHOWTIME?` : target ? ticketLabel({ stop: target, time: time ?? undefined }) : ''
+    target === 'movie' && !time ? `${STOP_NAME.movie} · SHOWTIME?` : target ? ticketLabel({ pick: target, showtime: time ?? undefined }) : ''
   const bubble =
     arrived && target === 'movie' && time
       ? { text: `${TIME_NAME[time]} SHOW`, icon: STAR, iconClass: 'w-[10px]' }

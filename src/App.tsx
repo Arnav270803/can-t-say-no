@@ -8,7 +8,7 @@ import { STEPS } from './flow'
 import { OverlayRootContext } from './lib/overlay'
 import { LoadingScreen } from './screens/LoadingScreen'
 import { WinScreen } from './screens/WinScreen'
-import type { Scene, StepResult, WipePhase } from './types'
+import type { Answers, Scene, WipePhase } from './types'
 
 /** ?q=N jumps straight to question N (for testing); ?play skips the loader to question 1. */
 function initialScene(): Scene {
@@ -32,7 +32,8 @@ function fontsReady(timeoutMs: number): Promise<void> {
 export default function App() {
   const reduced = useReducedMotion() ?? false
   const [scene, setScene] = useState<Scene>(initialScene)
-  const [results, setResults] = useState<StepResult>({})
+  /** her answers to every question so far: the one object that gets handed on */
+  const [answers, setAnswers] = useState<Answers>({})
   const [wipe, setWipe] = useState<WipePhase>('hold')
   const [overlayRoot, setOverlayRoot] = useState<HTMLElement | null>(null)
   const pending = useRef<Scene | null>(null)
@@ -64,12 +65,12 @@ export default function App() {
   const onRevealed = useCallback(() => setWipe(pending.current !== null ? 'cover' : 'idle'), [])
 
   const toFirstStep = useCallback(() => go(0), [go])
-  /** A step stores something mid-step (e.g. Q3's pick, which she can still change). */
-  const updateResults = useCallback((result: StepResult) => setResults((prev) => ({ ...prev, ...result })), [])
-  /** A step finished: keep what it reported, then on to the next step (or the win screen). */
+  /** A step stores an answer mid-step (e.g. Q3's pick, which she can still change). */
+  const updateAnswers = useCallback((answer: Answers) => setAnswers((prev) => ({ ...prev, ...answer })), [])
+  /** A step finished: keep its answer, then on to the next step (or the win screen). */
   const finishStep = useCallback(
-    (index: number, result: StepResult) => {
-      setResults((prev) => ({ ...prev, ...result }))
+    (index: number, answer: Answers) => {
+      setAnswers((prev) => ({ ...prev, ...answer }))
       go(index + 1 < STEPS.length ? index + 1 : 'win')
     },
     [go],
@@ -93,10 +94,10 @@ export default function App() {
             >
               {scene === 'loading' && <LoadingScreen onStart={toFirstStep} />}
               {typeof scene === 'number' && (
-                <StepScene index={scene} saved={results} onUpdate={updateResults} onDone={finishStep} />
+                <StepScene index={scene} saved={answers} onUpdate={updateAnswers} onDone={finishStep} />
               )}
               {scene === 'win' && (
-                <WinScreen attempts={results.noAttempts ?? 0} pick={results.date} onReplay={toFirstStep} />
+                <WinScreen attempts={answers.q1?.noAttempts ?? 0} pick={answers.q3} onReplay={toFirstStep} />
               )}
             </motion.main>
           </AnimatePresence>
@@ -121,9 +122,9 @@ function StepScene({
   onDone,
 }: {
   index: number
-  saved: StepResult
-  onUpdate: (result: StepResult) => void
-  onDone: (index: number, result: StepResult) => void
+  saved: Answers
+  onUpdate: (answer: Answers) => void
+  onDone: (index: number, answer: Answers) => void
 }) {
   const { Screen, stage } = STEPS[index]
   return (
@@ -132,7 +133,7 @@ function StepScene({
       stage={stage}
       saved={saved}
       onUpdate={onUpdate}
-      onDone={(result) => onDone(index, result)}
+      onDone={(answer) => onDone(index, answer)}
     />
   )
 }

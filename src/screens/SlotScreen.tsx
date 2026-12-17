@@ -205,7 +205,7 @@ export function SlotScreen({ level, stage, onDone }: StepProps) {
     if (s.state !== 'jackpot' || s.done) return
     s.done = true
     sfx.start()
-    onDone({ score: 10 })
+    onDone({ q2: 10 })
   }
 
   const jackpot = state === 'jackpot'

@@ -387,7 +387,9 @@ export function QuestionScreen({ level, stage, onDone }: StepProps) {
     if (live.current.won || phase === 'warned') return
     live.current.won = true
     sfx.win()
-    onDone({ noAttempts: live.current.attempts })
+    // every press at NO counts as an attempt; all but the first (THINK AGAIN) made it run
+    const tries = live.current.attempts
+    onDone({ q1: { result: 'yes', noAttempts: tries, noDodges: Math.max(0, tries - 1) } })
   }
 
   const dodges = Math.max(0, attempts - 1)

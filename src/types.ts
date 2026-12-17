@@ -4,20 +4,29 @@ export type Scene = 'loading' | 'win' | number
 export type DateStop = 'coffee' | 'movie' | 'lake' | 'kasauli'
 export type ShowTime = 'noon' | 'evening' | 'night'
 
-/** Q3: where she picked for the first date (a movie needs a showtime to count). */
+/** Q3: where she picked for the first date (the movies need a showtime to count). */
 export interface DatePick {
-  stop: DateStop
-  time?: ShowTime
+  pick: DateStop
+  showtime?: ShowTime
 }
 
-/** What a step reports; merged into the run's results, which the win screen reads. */
-export interface StepResult {
-  /** Q1: how many times she tried to press NO */
-  noAttempts?: number
+/**
+ * Everything she answered, one key per question. The flow keeps this one
+ * object; each step adds its part, the win screen reads it, and it is handed
+ * to submitAnswers() once the letter is sealed.
+ */
+export interface Answers {
+  /**
+   * Q1: always YES. noAttempts: every press at NO (the first opens THINK AGAIN);
+   * noDodges: how many of those the runaway NO dodged.
+   */
+  q1?: { result: 'yes'; noAttempts: number; noDodges: number }
   /** Q2: where the slot machine landed (always 10) */
-  score?: number
-  /** Q3: her date pick */
-  date?: DatePick
+  q2?: number
+  /** Q3: the date pick */
+  q3?: DatePick
+  /** Q4: her sealed letter */
+  q4?: { message: string }
 }
 
 /** Props every question step screen receives from the flow. */
@@ -26,11 +35,11 @@ export interface StepProps {
   level: number
   /** the stage's name, e.g. "the big question" (shown upper-case) */
   stage: string
-  /** everything stored so far this session, so a step can pick up where she left it */
-  saved: StepResult
-  /** store a result right away, before the step is done (e.g. a pick she may still change) */
-  onUpdate: (result: StepResult) => void
-  onDone: (result: StepResult) => void
+  /** everything answered so far this session, so a step can pick up where she left it */
+  saved: Answers
+  /** store an answer right away, before the step is done (e.g. a pick she may still change) */
+  onUpdate: (answer: Answers) => void
+  onDone: (answer: Answers) => void
 }
 
 /**

@@ -12,18 +12,18 @@ export const STOP_NAME: Record<DateStop, string> = {
 export const TIME_NAME: Record<ShowTime, string> = { noon: 'NOON', evening: 'EVENING', night: 'NIGHT' }
 
 /** A movie only counts as a plan once it has a showtime. */
-export const isCompletePick = (pick: DatePick | null | undefined): pick is DatePick =>
-  !!pick && (pick.stop !== 'movie' || !!pick.time)
+export const isCompletePick = (date: DatePick | null | undefined): date is DatePick =>
+  !!date && (date.pick !== 'movie' || !!date.showtime)
 
 /** On the date ticket: "MOVIE DATE · EVENING", "KASAULI · DAY TRIP". */
-export function ticketLabel(pick: DatePick): string {
-  if (pick.stop === 'movie' && pick.time) return `${STOP_NAME.movie} · ${TIME_NAME[pick.time]}`
-  if (pick.stop === 'kasauli') return `${STOP_NAME.kasauli} · DAY TRIP`
-  return STOP_NAME[pick.stop]
+export function ticketLabel({ pick, showtime }: DatePick): string {
+  if (pick === 'movie' && showtime) return `${STOP_NAME.movie} · ${TIME_NAME[showtime]}`
+  if (pick === 'kasauli') return `${STOP_NAME.kasauli} · DAY TRIP`
+  return STOP_NAME[pick]
 }
 
 /** On the win screen: "MOVIE DATE · EVENING", "KASAULI". */
-export function planLabel(pick: DatePick): string {
-  if (pick.stop === 'movie' && pick.time) return `${STOP_NAME.movie} · ${TIME_NAME[pick.time]}`
-  return STOP_NAME[pick.stop]
+export function planLabel({ pick, showtime }: DatePick): string {
+  if (pick === 'movie' && showtime) return `${STOP_NAME.movie} · ${TIME_NAME[showtime]}`
+  return STOP_NAME[pick]
 }

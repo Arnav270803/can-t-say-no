@@ -1,12 +1,23 @@
 /** The loader, a question step (index into STEPS in flow.ts), or the win screen. */
 export type Scene = 'loading' | 'win' | number
 
-/** What a finished question step reports back; merged into the run's results. */
+export type DateStop = 'coffee' | 'movie' | 'lake' | 'kasauli'
+export type ShowTime = 'noon' | 'evening' | 'night'
+
+/** Q3: where she picked for the first date (a movie needs a showtime to count). */
+export interface DatePick {
+  stop: DateStop
+  time?: ShowTime
+}
+
+/** What a step reports; merged into the run's results, which the win screen reads. */
 export interface StepResult {
   /** Q1: how many times she tried to press NO */
   noAttempts?: number
   /** Q2: where the slot machine landed (always 10) */
   score?: number
+  /** Q3: her date pick */
+  date?: DatePick
 }
 
 /** Props every question step screen receives from the flow. */
@@ -15,6 +26,10 @@ export interface StepProps {
   level: number
   /** the stage's name, e.g. "the big question" (shown upper-case) */
   stage: string
+  /** everything stored so far this session, so a step can pick up where she left it */
+  saved: StepResult
+  /** store a result right away, before the step is done (e.g. a pick she may still change) */
+  onUpdate: (result: StepResult) => void
   onDone: (result: StepResult) => void
 }
 

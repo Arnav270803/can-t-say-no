@@ -4,9 +4,11 @@ import { BounceText } from '../components/BounceText'
 import { PixelConfetti, type ConfettiHandle } from '../components/PixelConfetti'
 import { PixelSprite } from '../components/PixelSprite'
 import { PLAYER_NAME } from '../config'
+import { isCompletePick, planLabel } from '../lib/datePlan'
 import { stepped } from '../lib/easing'
 import { sfx } from '../lib/sound'
 import { STAR, TROPHY } from '../lib/sprites'
+import type { DatePick } from '../types'
 
 const NAME = PLAYER_NAME.charAt(0) + PLAYER_NAME.slice(1).toLowerCase()
 
@@ -23,8 +25,9 @@ const appear = (delay: number) => ({
   transition: { delay, duration: 0.3, ease: stepped(3) },
 })
 
-/** LEVEL UP! Trophy, confetti, and the message to screenshot. */
-export function WinScreen({ attempts, onReplay }: { attempts: number; onReplay: () => void }) {
+/** LEVEL UP! Trophy, confetti, and the message to screenshot (with her date pick, once she made one). */
+export function WinScreen({ attempts, pick, onReplay }: { attempts: number; pick?: DatePick; onReplay: () => void }) {
+  const plan = isCompletePick(pick) ? planLabel(pick) : null
   const confetti = useRef<ConfettiHandle>(null)
   const trophyRef = useRef<HTMLDivElement>(null)
 
@@ -105,9 +108,23 @@ export function WinScreen({ attempts, onReplay }: { attempts: number; onReplay: 
           className="mt-4 font-vt text-[26px] leading-[1.05] text-balance text-cream min-[400px]:text-[28px]"
           {...appear(0.85)}
         >
-          Official date unlocked.
-          <br />
-          Screenshot this &amp;{' '}
+          {plan ? (
+            <>
+              Official date unlocked:
+              <span
+                data-testid="win-plan"
+                className="mt-[6px] mb-2 block font-pixel text-[11px] leading-[1.5] text-gold lg:text-[13px]"
+              >
+                {plan}
+              </span>
+            </>
+          ) : (
+            <>
+              Official date unlocked.
+              <br />
+            </>
+          )}
+          <span className="whitespace-nowrap">Screenshot this &amp;</span>{' '}
           <span className="whitespace-nowrap">
             send it to {NAME} <span className="font-sans">💌</span>
           </span>

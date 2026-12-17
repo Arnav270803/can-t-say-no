@@ -64,6 +64,8 @@ export default function App() {
   const onRevealed = useCallback(() => setWipe(pending.current !== null ? 'cover' : 'idle'), [])
 
   const toFirstStep = useCallback(() => go(0), [go])
+  /** A step stores something mid-step (e.g. Q3's pick, which she can still change). */
+  const updateResults = useCallback((result: StepResult) => setResults((prev) => ({ ...prev, ...result })), [])
   /** A step finished: keep what it reported, then on to the next step (or the win screen). */
   const finishStep = useCallback(
     (index: number, result: StepResult) => {
@@ -90,8 +92,12 @@ export default function App() {
               transition={{ duration: reduced ? 0.2 : 0 }}
             >
               {scene === 'loading' && <LoadingScreen onStart={toFirstStep} />}
-              {typeof scene === 'number' && <StepScene index={scene} onDone={finishStep} />}
-              {scene === 'win' && <WinScreen attempts={results.noAttempts ?? 0} onReplay={toFirstStep} />}
+              {typeof scene === 'number' && (
+                <StepScene index={scene} saved={results} onUpdate={updateResults} onDone={finishStep} />
+              )}
+              {scene === 'win' && (
+                <WinScreen attempts={results.noAttempts ?? 0} pick={results.date} onReplay={toFirstStep} />
+              )}
             </motion.main>
           </AnimatePresence>
 
@@ -108,7 +114,25 @@ export default function App() {
 }
 
 /** Renders question step `index` from the flow. */
-function StepScene({ index, onDone }: { index: number; onDone: (index: number, result: StepResult) => void }) {
+function StepScene({
+  index,
+  saved,
+  onUpdate,
+  onDone,
+}: {
+  index: number
+  saved: StepResult
+  onUpdate: (result: StepResult) => void
+  onDone: (index: number, result: StepResult) => void
+}) {
   const { Screen, stage } = STEPS[index]
-  return <Screen level={index + 1} stage={stage} onDone={(result) => onDone(index, result)} />
+  return (
+    <Screen
+      level={index + 1}
+      stage={stage}
+      saved={saved}
+      onUpdate={onUpdate}
+      onDone={(result) => onDone(index, result)}
+    />
+  )
 }

@@ -36,8 +36,23 @@ visit; she never sees an error.
 | `BLOB_READ_WRITE_TOKEN` | Set for you when a Blob store is connected to the project: Storage → Create → Blob, then connect it to this project (all environments). |
 
 Redeploy after adding them. Submissions are saved as private blobs under
-`submissions/<timestamp>-<random id>.json`; without Blob configured, `/api/submit`
-answers 500 and her browser keeps the answers to retry later.
+`submissions/<timestamp>-<random id>.json`.
+
+### Before they're set (or if one goes missing)
+
+Everything keeps working without them; nothing crashes and her flow looks
+exactly the same:
+
+- No Blob store (`BLOB_READ_WRITE_TOKEN`): `/api/submit` answers
+  `503 { "ok": false, "error": "not_configured" }`. Her browser quietly retries
+  once, keeps the answers in localStorage (`cant-say-no:pending`) and sends them
+  on a later visit, once Blob is set up.
+- No `RESULTS_KEY` or no Blob store: `/api/results` answers
+  `503 { "error": "not_configured" }` and never returns any data, and `/results`
+  shows "RESULTS NOT CONFIGURED YET".
+
+For local testing without Blob, `RESULTS_STORE=memory` keeps submissions in
+memory instead.
 
 ### Reading the results
 

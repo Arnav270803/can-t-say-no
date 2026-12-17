@@ -17,8 +17,14 @@ registerHooks({
   },
 })
 
+// start like a fresh Vercel project: nothing configured
+for (const name of ['BLOB_READ_WRITE_TOKEN', 'BLOB_STORE_ID', 'RESULTS_STORE', 'RESULTS_KEY']) delete process.env[name]
+
 const { handleResults, handleSubmit } = await import('../api/_lib/handlers.ts')
 const { memoryStore } = await import('../api/_lib/store.ts')
+const { storeFromEnv } = await import('../api/_lib/storeFromEnv.ts')
+const submitRoute = await import('../api/submit.ts')
+const resultsRoute = await import('../api/results.ts')
 
 const KEY = 'test-results-key'
 const FULL = {
@@ -107,10 +113,46 @@ test('a store failure is a 500 (so the browser keeps a backup and retries)', asy
   assert.equal((await handleSubmit(post(FULL), broken)).status, 500)
 })
 
-test('results: closed without RESULTS_KEY, 401 without or with a wrong key', async () => {
+test('nothing configured: submit answers 503 not_configured, without reading or storing anything', async () => {
+  const res = await handleSubmit(post(FULL), null)
+  assert.equal(res.status, 503)
+  assert.deepEqual(await res.json(), { ok: false, error: 'not_configured' })
+  assert.equal(storeFromEnv(), null)
+  // the real route, as Vercel calls it, with no env vars at all
+  const live = await submitRoute.POST(post(FULL))
+  assert.equal(live.status, 503)
+  assert.deepEqual(await live.json(), { ok: false, error: 'not_configured' })
+  assert.equal((await submitRoute.GET(new Request('http://localhost/api/submit'))).status, 405)
+})
+
+test('nothing configured: results answer 503 not_configured and never any data', async () => {
   const store = memoryStore()
-  assert.equal((await handleResults(results(), store, undefined)).status, 500)
-  assert.equal((await handleResults(results(`?key=${KEY}`), store, '')).status, 500)
+  await handleSubmit(post(FULL), store)
+  const cases = [
+    handleResults(results(`?key=${KEY}`), store, undefined), // no RESULTS_KEY
+    handleResults(results(`?key=${KEY}`), store, ''), // empty RESULTS_KEY
+    handleResults(results(`?key=${KEY}`), null, KEY), // no Blob store, even with the right key
+    handleResults(results(), null, undefined), // neither
+    resultsRoute.GET(results(`?key=${KEY}`)), // the real route with no env vars
+  ]
+  for (const res of await Promise.all(cases)) {
+    assert.equal(res.status, 503)
+    assert.deepEqual(await res.json(), { error: 'not_configured' })
+  }
+})
+
+test('the store comes from the environment', () => {
+  process.env.RESULTS_STORE = 'memory'
+  assert.equal(typeof storeFromEnv()?.save, 'function')
+  delete process.env.RESULTS_STORE
+  process.env.BLOB_READ_WRITE_TOKEN = 'vercel_blob_rw_test'
+  assert.equal(typeof storeFromEnv()?.list, 'function')
+  delete process.env.BLOB_READ_WRITE_TOKEN
+  assert.equal(storeFromEnv(), null)
+})
+
+test('results: 401 without or with a wrong key', async () => {
+  const store = memoryStore()
   assert.equal((await handleResults(results(), store, KEY)).status, 401)
   assert.equal((await handleResults(results('?key=nope'), store, KEY)).status, 401)
   assert.equal((await handleResults(results('', { authorization: 'Bearer nope' }), store, KEY)).status, 401)

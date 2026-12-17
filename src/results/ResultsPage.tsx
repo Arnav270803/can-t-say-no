@@ -25,6 +25,8 @@ type View =
   | { kind: 'locked'; wrong: boolean }
   | { kind: 'loading' }
   | { kind: 'error' }
+  /** RESULTS_KEY or the Blob store isn't set up on Vercel yet */
+  | { kind: 'unconfigured' }
   | { kind: 'list'; submissions: Submission[] }
 
 /** the key lives only as long as this tab (sessionStorage) */
@@ -65,10 +67,32 @@ function initialKey(): string {
   return fromUrl
 }
 
+/** The API's 503 { error: "not_configured" }: no RESULTS_KEY or Blob store on the server yet. */
+async function isNotConfigured(response: Response): Promise<boolean> {
+  if (response.status !== 503) return false
+  try {
+    const data = (await response.clone().json()) as { error?: unknown }
+    return data.error === 'not_configured'
+  } catch {
+    return false
+  }
+}
+
+/** Before asking for a key: are results set up at all? (anything else: show the key box) */
+async function probe(): Promise<View> {
+  try {
+    const response = await fetch('/api/results', { cache: 'no-store' })
+    return (await isNotConfigured(response)) ? { kind: 'unconfigured' } : { kind: 'locked', wrong: false }
+  } catch {
+    return { kind: 'locked', wrong: false }
+  }
+}
+
 async function fetchResults(key: string): Promise<View> {
   try {
     const response = await fetch('/api/results', { headers: { authorization: `Bearer ${key}` }, cache: 'no-store' })
     if (response.status === 401) return { kind: 'locked', wrong: true }
+    if (await isNotConfigured(response)) return { kind: 'unconfigured' }
     if (!response.ok) return { kind: 'error' }
     const data = (await response.json()) as { submissions?: unknown }
     if (!Array.isArray(data.submissions)) return { kind: 'error' }
@@ -106,7 +130,7 @@ function istLabel(iso: string): string {
  */
 export function ResultsPage() {
   const [key, setKey] = useState(initialKey)
-  const [view, setView] = useState<View>(() => (key ? { kind: 'loading' } : { kind: 'locked', wrong: false }))
+  const [view, setView] = useState<View>({ kind: 'loading' })
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
@@ -121,6 +145,18 @@ export function ResultsPage() {
       document.title = title
     }
   }, [])
+
+  // no key yet: check results are set up at all before showing the key box
+  useEffect(() => {
+    if (key) return
+    let alive = true
+    void probe().then((next) => {
+      if (alive) setView(next)
+    })
+    return () => {
+      alive = false
+    }
+  }, [key])
 
   useEffect(() => {
     if (!key) return
@@ -183,11 +219,14 @@ export function ResultsPage() {
                 CAN&apos;T REACH THE MAILBOX
               </Notice>
             )}
+            {view.kind === 'unconfigured' && (
+              <Notice detail="ADD RESULTS_KEY AND A BLOB STORE ON VERCEL, THEN REDEPLOY.">RESULTS NOT CONFIGURED YET</Notice>
+            )}
             {view.kind === 'list' && count === 0 && <Notice>NO LETTERS YET</Notice>}
             {view.kind === 'list' && view.submissions.map((s) => <SubmissionCard key={s.id} submission={s} />)}
           </div>
 
-          {view.kind !== 'locked' && (
+          {(view.kind === 'list' || view.kind === 'error') && (
             <button
               type="button"
               onClick={lock}
@@ -203,10 +242,21 @@ export function ResultsPage() {
   )
 }
 
-function Notice({ children, blink = false, action }: { children: ReactNode; blink?: boolean; action?: ReactNode }) {
+function Notice({
+  children,
+  blink = false,
+  detail,
+  action,
+}: {
+  children: ReactNode
+  blink?: boolean
+  detail?: string
+  action?: ReactNode
+}) {
   return (
     <div role="status" className="flex flex-col items-center gap-5 py-10 text-center">
       <p className={`font-pixel text-[12px] leading-[1.6] text-gold lg:text-[14px] ${blink ? 'animate-blink' : ''}`}>{children}</p>
+      {detail && <p className="max-w-[300px] font-pixel text-[8px] leading-[1.8] text-blush lg:max-w-none lg:text-[10px]">{detail}</p>}
       {action}
     </div>
   )

@@ -27,11 +27,3 @@ export function memoryStore(): SubmissionStore {
     },
   }
 }
-
-/** A store that refuses every call (production without Blob configured): submissions fail loudly, never vanish. */
-export function unavailableStore(reason: string): SubmissionStore {
-  const refuse = async (): Promise<never> => {
-    throw new Error(reason)
-  }
-  return { save: refuse, list: refuse }
-}

@@ -239,7 +239,8 @@
     --u: 3px;
     --lift: 4px;
   }
-  .px-btn:disabled {
+  .px-btn:disabled,
+  .px-btn[aria-disabled='true'] {
     cursor: default;
     opacity: 0.45;
     translate: none;
@@ -535,6 +536,52 @@
     box-shadow:
       0 0 0 3px var(--color-gold-dark),
       6px 6px 0 rgb(0 0 0 / 0.45);
+  }
+
+  /* ---------- Q4 sealed letter (values from reference/q4-c2.html) ---------- */
+  .letter-paper,
+  .envelope {
+    background: var(--color-cream);
+    color: var(--color-wine-950);
+    box-shadow:
+      0 0 0 3px var(--color-gold-dark),
+      7px 7px 0 rgb(0 0 0 / 0.45);
+  }
+  /* pink / cream airmail stripe along the top */
+  .letter-paper::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 8px;
+    background: repeating-linear-gradient(90deg, var(--color-pink) 0 10px, var(--color-cream) 10px 20px);
+  }
+  /* writing in it: the frame turns pink (the textarea itself has no outline) */
+  .letter-paper:focus-within {
+    box-shadow:
+      0 0 0 3px var(--color-pink),
+      7px 7px 0 rgb(0 0 0 / 0.45);
+  }
+  /* ruled lines that scroll with the text; --lh is the line height (set per screen size) */
+  .letter-lines {
+    line-height: var(--lh);
+    background: repeating-linear-gradient(
+      180deg,
+      transparent 0 calc(var(--lh) - 2px),
+      rgb(184 18 95 / 0.22) calc(var(--lh) - 2px) var(--lh)
+    );
+    background-attachment: local;
+    caret-color: var(--color-pink);
+    scrollbar-width: none;
+  }
+  .letter-lines::-webkit-scrollbar {
+    display: none;
+  }
+  .letter-lines:focus-visible {
+    outline: none;
+  }
+  .letter-lines::placeholder {
+    color: #ad8197;
+    opacity: 1;
   }
 
   /* ---------- CRT layer ---------- */

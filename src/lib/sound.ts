@@ -173,6 +173,26 @@ export const sfx = {
       thud(ac, { cutoff: 380, dur: 0.07, vol: 0.14 })
       tone(ac, { freq: 98, to: 70, dur: 0.07, vol: 0.035 })
     }),
+  /** a soft key tick while she writes */
+  key: () => play((ac) => tone(ac, { freq: 1900, dur: 0.018, vol: 0.014 })),
+  /** paper folding / the envelope flap shutting */
+  fold: () =>
+    play((ac) => {
+      whoosh(ac)
+      tone(ac, { freq: 520, to: 300, dur: 0.12, type: 'triangle', vol: 0.03 })
+    }),
+  /** the wax seal pressed on */
+  stamp: () =>
+    play((ac) => {
+      thud(ac, { cutoff: 600, dur: 0.18, vol: 0.34 })
+      tone(ac, { freq: 160, to: 70, dur: 0.16, vol: 0.06 })
+    }),
+  /** the padlock clicking shut */
+  lock: () =>
+    play((ac) => {
+      tone(ac, { freq: 2200, dur: 0.02, vol: 0.04 })
+      tone(ac, { freq: 1600, start: 0.06, dur: 0.03, vol: 0.04 })
+    }),
   /** the car pulls up at a stop */
   arrive: () =>
     play((ac) => {

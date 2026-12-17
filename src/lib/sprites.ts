@@ -367,6 +367,47 @@ export const HILLS = mapSprite([
   'TTTTTTTTTTTT',
 ])
 
+/* ---------------- Q4 sealed letter (rows from reference/q4-c2.html and q4.js) ---------------- */
+
+/** 16 x 14 wax seal; the heart pressed into it is see-through */
+export const WAX: Sprite = {
+  rows: [
+    '....RRRRRRRR....',
+    '..RRRRRRRRRRRR..',
+    '.RRRrrRRRRRRRRR.',
+    '.RRrRRRRRRRRRrRR',
+    'RRRRR..RR..RRRRR',
+    'RRRR.RRRRRR.RRRR',
+    'RRR.RRRRRRRR.RRR',
+    'RRR.RRRRRRRR.RRR',
+    'RRRR.RRRRRR.RRRR',
+    'RRRRR..RR..RRRRR',
+    '.RRRrRRRRRRrRRR.',
+    '.RRRRRRRRRRrrRR.',
+    '..RRRRRRRRRRRR..',
+    '....RRRRRRRR....',
+  ],
+  palette: { R: '#d6165f', r: '#ff6aa5' },
+}
+
+/** 12 x 11 gold padlock */
+export const LOCK: Sprite = {
+  rows: [
+    '....GGGG....',
+    '...GG..GG...',
+    '...GG..GG...',
+    '...GG..GG...',
+    '.KKKKKKKKKK.',
+    '.KYYYYYYYYK.',
+    '.KYYYYKKYYK.',
+    '.KYYYYKKYYK.',
+    '.KYYYYYYYYK.',
+    '.KYYYYYYYYK.',
+    '.KKKKKKKKKK.',
+  ],
+  palette: { G: '#c9c9d6', K: C.wine950, Y: C.gold },
+}
+
 /** 16 x 10, the same both ways round */
 export const CAR = mapSprite([
   '.....KKKKKK.....',

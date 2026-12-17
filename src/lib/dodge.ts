@@ -84,7 +84,7 @@ interface Candidate {
   soft: boolean
   /** distance from the threat to the box */
   clear: number
-  /** cosine between "away from the threat" and the direction of this spot */
+  /** cosine between "away from the threat" and the direction of the hop to this spot */
   cos: number
 }
 
@@ -115,9 +115,11 @@ export function pickDodgeSpot(input: DodgeInput): Point {
     if (gap < TIGHT_PAD) continue
     const cx = x + size.width / 2
     const cy = y + size.height / 2
-    if (Math.hypot(cx - here.x, cy - here.y) < minHop) continue // it must visibly move
-    const dx = cx - threat.x
-    const dy = cy - threat.y
+    // the hop itself (from where NO stands) is what should point away from the cursor
+    const dx = cx - here.x
+    const dy = cy - here.y
+    const hop = Math.hypot(dx, dy)
+    if (hop < minHop) continue // it must visibly move
     candidates.push({
       x,
       y,
@@ -126,12 +128,14 @@ export function pickDodgeSpot(input: DodgeInput): Point {
       gap,
       soft: soft.some((s) => boxGap(box, s) < 4),
       clear: distanceToBox(threat, box),
-      cos: (dx * away.x + dy * away.y) / (Math.hypot(dx, dy) || 1),
+      cos: (dx * away.x + dy * away.y) / hop,
     })
   }
 
   const clearance = mode === 'mouse' ? CURSOR_CLEAR : FINGER_CLEAR
   const cones = mode === 'mouse' ? FLEE_CONES : [-1]
+  // mouse: when cornered and the cone has to widen, prefer sliding sideways over doubling back
+  const lean = mode === 'mouse' ? (c: Candidate) => (1 + c.cos) ** 2 : () => 1
   // strictest first; the title only becomes fair game in the later passes
   const passes = [
     { pad: PAD, soft: false, clear: clearance },
@@ -143,7 +147,7 @@ export function pickDodgeSpot(input: DodgeInput): Point {
       const pool = candidates.filter(
         (c) => c.gap >= pass.pad && (pass.soft || !c.soft) && c.clear >= pass.clear && c.cos >= minCos - 1e-9,
       )
-      if (pool.length) return pickSpread(pool, viewport, recent)
+      if (pool.length) return pickSpread(pool, viewport, recent, lean)
     }
   }
   return fallbackSpot({ minX, minY, maxX, maxY }, size, threat, avoid)
@@ -174,9 +178,15 @@ function fleeDirection(here: Point, threat: Point, heading: Point | null): Point
 /**
  * Buckets the candidates by a coarse grid and picks a random bucket, so a
  * thin strip of free space is chosen as often as a big open area. Buckets
- * near recent landing spots are less likely.
+ * near recent landing spots are less likely; `weightOf` tilts the odds
+ * towards some candidates.
  */
-function pickSpread(pool: Candidate[], viewport: { width: number; height: number }, recent: Point[]): Point {
+function pickSpread(
+  pool: Candidate[],
+  viewport: { width: number; height: number },
+  recent: Point[],
+  weightOf: (c: Candidate) => number,
+): Point {
   const cell = Math.max(96, Math.min(viewport.width, viewport.height) / 4)
   const buckets = new Map<string, Candidate[]>()
   for (const c of pool) {
@@ -186,24 +196,29 @@ function pickSpread(pool: Candidate[], viewport: { width: number; height: number
     else buckets.set(key, [c])
   }
   const groups = [...buckets.values()]
-  const weights = groups.map((group) => {
-    const cx = group.reduce((s, c) => s + c.cx, 0) / group.length
-    const cy = group.reduce((s, c) => s + c.cy, 0) / group.length
-    return recent.reduce((w, r) => w * Math.min(1, 0.1 + Math.hypot(cx - r.x, cy - r.y) / 260), 1)
-  })
+  const group =
+    groups[
+      weightedIndex(
+        groups.map((g) => {
+          const cx = g.reduce((s, c) => s + c.cx, 0) / g.length
+          const cy = g.reduce((s, c) => s + c.cy, 0) / g.length
+          const fresh = recent.reduce((w, r) => w * Math.min(1, 0.1 + Math.hypot(cx - r.x, cy - r.y) / 260), 1)
+          return fresh * Math.max(...g.map(weightOf))
+        }),
+      )
+    ]
+  const pick = group[weightedIndex(group.map(weightOf))]
+  return { x: pick.x, y: pick.y }
+}
+
+function weightedIndex(weights: number[]): number {
   const total = weights.reduce((s, w) => s + w, 0)
   let roll = Math.random() * total
-  let index = groups.length - 1
-  for (let i = 0; i < groups.length; i++) {
+  for (let i = 0; i < weights.length; i++) {
     roll -= weights[i]
-    if (roll <= 0) {
-      index = i
-      break
-    }
+    if (roll <= 0) return i
   }
-  const group = groups[index]
-  const pick = group[Math.floor(Math.random() * group.length)]
-  return { x: pick.x, y: pick.y }
+  return weights.length - 1
 }
 
 /** Crowded screen: the corner or edge midpoint farthest from the threat that is still clear. */

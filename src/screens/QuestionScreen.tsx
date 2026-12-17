@@ -235,15 +235,17 @@ export function QuestionScreen({ onYes }: { onYes: (attempts: number) => void })
       const state = live.current
       const now = performance.now()
       const p = { x: e.clientX, y: e.clientY }
-      // smoothed cursor direction: NO flees the way the cursor is coming
+      // smoothed cursor direction (unit steps, so one big jump can't outweigh the
+      // real movement): NO flees the way the cursor is coming
       const last = state.lastMove
-      if (last && now - last.t < 200) {
-        const dx = p.x - last.x
-        const dy = p.y - last.y
+      const step = last ? Math.hypot(p.x - last.x, p.y - last.y) : 0
+      if (last && now - last.t < 200 && step > 0) {
+        const ux = (p.x - last.x) / step
+        const uy = (p.y - last.y) / step
         state.heading = state.heading
-          ? { x: state.heading.x * 0.6 + dx * 0.4, y: state.heading.y * 0.6 + dy * 0.4 }
-          : { x: dx, y: dy }
-      } else {
+          ? { x: state.heading.x * 0.6 + ux * 0.4, y: state.heading.y * 0.6 + uy * 0.4 }
+          : { x: ux, y: uy }
+      } else if (!last || now - last.t >= 200) {
         state.heading = null
       }
       state.lastMove = { ...p, t: now }

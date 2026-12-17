@@ -20,7 +20,8 @@ import type { StepProps } from '../types'
 /** write: the letter · sealing: it folds into the envelope · sealed */
 type LetterState = 'write' | 'sealing' | 'sealed'
 
-const MAX_CHARS = 280
+/** a long letter scrolls inside the paper; the page layout never grows with it */
+const MAX_CHARS = 1000
 const NAME = PLAYER_NAME.charAt(0) + PLAYER_NAME.slice(1).toLowerCase()
 
 const WRITE_PROMPT: TypedSegment[] = [
@@ -48,7 +49,7 @@ const AT = { flap: 700, stamp: 1000, lock: 1350, done: 1800 }
 const WIDE = 'w-full max-w-[560px] lg:max-w-[672px]'
 
 /**
- * Q4 "Sealed Love Letter": she writes to Arnav (up to 280 characters), then it
+ * Q4 "Sealed Love Letter": she writes to Arnav (up to 1000 characters), then it
  * folds into an envelope under a wax heart and a gold padlock. The letter joins
  * her answers; nothing is sent anywhere (see lib/submitAnswers.ts).
  */

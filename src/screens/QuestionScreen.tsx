@@ -11,15 +11,7 @@ import { Tagline } from '../components/Tagline'
 import { ThinkAgainModal } from '../components/ThinkAgainModal'
 import { TypedText, type TypedSegment } from '../components/TypedText'
 import { PLAYER_NAME } from '../config'
-import {
-  boxesOverlap,
-  boxFrom,
-  distanceToBox,
-  pickDodgeSpot,
-  readSafeInsets,
-  viewportSize,
-  type Insets,
-} from '../lib/dodge'
+import { boxFrom, boxGap, distanceToBox, pickDodgeSpot, readSafeInsets, viewportSize, type Insets } from '../lib/dodge'
 import { stepped } from '../lib/easing'
 import { C } from '../lib/palette'
 import { preloadPlayerPhoto } from '../lib/photo'
@@ -43,18 +35,25 @@ const FLEE_RADIUS = 120 // px between cursor and NO before it bolts
 const MIN_DODGE_GAP_MS = 80
 const FX_LIFETIME_MS = 900
 const SPARK_COLORS = [C.pink, C.gold, C.blush, C.cream]
+const RECENT_SPOTS = 3
 
 interface DodgeOptions {
   /** counts as an attempt: grows YES, bumps the HUD counter, shows a taunt */
   count: boolean
   mode: 'touch' | 'mouse'
+  /** cursor movement just before the dodge (mouse) */
+  heading?: Point | null
   /** skip the rate limit (intro hop, resize) */
   force?: boolean
 }
 
 const isPressKey = (key: string) => key === 'Enter' || key === ' ' || key === 'Spacebar'
-const avoidBoxes = (): Box[] =>
-  [...document.querySelectorAll('[data-dodge-avoid]')].map((el) => el.getBoundingClientRect())
+const boxesOf = (selector: string): Box[] =>
+  [...document.querySelectorAll(selector)].map((el) => el.getBoundingClientRect())
+/** NO never lands on these (HUD, question dialog, sound toggle); YES is added separately. */
+const avoidBoxes = () => boxesOf('[data-dodge-avoid]')
+/** NO lands on these only when there is nowhere else (the small title). */
+const softBoxes = () => boxesOf('[data-dodge-soft]')
 
 export function QuestionScreen({ onYes }: { onYes: (attempts: number) => void }) {
   const [phase, setPhase] = useState<Phase>('idle')
@@ -81,6 +80,11 @@ export function QuestionScreen({ onYes }: { onYes: (attempts: number) => void })
     nextFxId: 1,
     won: false,
     insets: null as Insets | null,
+    /** centres of the last few landing spots */
+    recent: [] as Point[],
+    /** last mouse position and the smoothed direction the cursor is moving */
+    lastMove: null as { x: number; y: number; t: number } | null,
+    heading: null as Point | null,
   })
 
   useEffect(() => {
@@ -122,7 +126,7 @@ export function QuestionScreen({ onYes }: { onYes: (attempts: number) => void })
   }, [])
 
   const dodge = useCallback(
-    (pointer: Point | null, { count, mode, force = false }: DodgeOptions) => {
+    (pointer: Point | null, { count, mode, heading = null, force = false }: DodgeOptions) => {
       const el = noScope.current
       if (!el) return
       const state = live.current
@@ -149,9 +153,15 @@ export function QuestionScreen({ onYes }: { onYes: (attempts: number) => void })
         size,
         current,
         pointer,
+        heading,
         avoid,
+        soft: softBoxes(),
+        recent: state.recent,
         mode,
       })
+      state.recent = [...state.recent, { x: spot.x + size.width / 2, y: spot.y + size.height / 2 }].slice(
+        -RECENT_SPOTS,
+      )
 
       // teleport first, animate after: the finger is never on it when the tap lands
       noX.set(spot.x)
@@ -198,7 +208,8 @@ export function QuestionScreen({ onYes }: { onYes: (attempts: number) => void })
     }
     const onPointerDown = (e: PointerEvent) => {
       block(e)
-      dodge({ x: e.clientX, y: e.clientY }, { count: true, mode: e.pointerType === 'touch' ? 'touch' : 'mouse' })
+      const mode = e.pointerType === 'touch' ? 'touch' : 'mouse'
+      dodge({ x: e.clientX, y: e.clientY }, { count: true, mode, heading: live.current.heading })
     }
     // preventDefault on a non-passive touchstart also cancels the click that would follow
     const onTouchStart = (e: TouchEvent) => {
@@ -221,9 +232,23 @@ export function QuestionScreen({ onYes }: { onYes: (attempts: number) => void })
     const onFocus = () => dodge(center(), { count: true, mode: 'touch' })
     const onPointerMove = (e: PointerEvent) => {
       if (e.pointerType === 'touch') return
+      const state = live.current
+      const now = performance.now()
       const p = { x: e.clientX, y: e.clientY }
+      // smoothed cursor direction: NO flees the way the cursor is coming
+      const last = state.lastMove
+      if (last && now - last.t < 200) {
+        const dx = p.x - last.x
+        const dy = p.y - last.y
+        state.heading = state.heading
+          ? { x: state.heading.x * 0.6 + dx * 0.4, y: state.heading.y * 0.6 + dy * 0.4 }
+          : { x: dx, y: dy }
+      } else {
+        state.heading = null
+      }
+      state.lastMove = { ...p, t: now }
       if (distanceToBox(p, boxFrom(noX.get(), noY.get(), el.offsetWidth, el.offsetHeight)) < FLEE_RADIUS) {
-        dodge(p, { count: true, mode: 'mouse' })
+        dodge(p, { count: true, mode: 'mouse', heading: state.heading })
       }
     }
     const onResize = () => {
@@ -231,8 +256,9 @@ export function QuestionScreen({ onYes }: { onYes: (attempts: number) => void })
       const box = boxFrom(noX.get(), noY.get(), el.offsetWidth, el.offsetHeight)
       const vp = viewportSize()
       const yes = yesBoxAt(live.current.yesScale)
+      const blocked = [...avoidBoxes(), ...(yes ? [yes] : [])].some((b) => boxGap(box, b) < 8)
       const offscreen = box.left < 0 || box.top < 0 || box.right > vp.width || box.bottom > vp.height
-      if (offscreen || (yes && boxesOverlap(box, yes, 8))) dodge(null, { count: false, mode: 'touch', force: true })
+      if (offscreen || blocked) dodge(null, { count: false, mode: 'touch', force: true })
     }
 
     el.addEventListener('pointerdown', onPointerDown)
@@ -312,14 +338,20 @@ export function QuestionScreen({ onYes }: { onYes: (attempts: number) => void })
         </div>
       </Hud>
 
-      <GameTitle size="compact" className="mt-[clamp(14px,3.4dvh,34px)] tiny:hidden" />
-      <Tagline className="mt-3 tiny:hidden">stage 01 · the big question</Tagline>
+      {/* the runaway NO only covers the title when there is nowhere else to go */}
+      <div data-dodge-soft className="mt-[clamp(14px,3.4dvh,34px)] flex shrink-0 flex-col items-center tiny:hidden">
+        <GameTitle size="compact" />
+        <Tagline className="mt-3">stage 01 · the big question</Tagline>
+      </div>
 
       <div
+        data-dodge-avoid
         className={`px-panel mt-[clamp(30px,5dvh,52px)] w-full max-w-[560px] shrink-0 px-5 pt-7 pb-7 tiny:mt-6 tiny:pt-5 tiny:pb-4 ${typed ? '' : 'cursor-pointer'}`}
         onClick={() => setTyped(true)}
       >
-        <span className="px-tag">{PLAYER_NAME} SAYS</span>
+        <span data-dodge-avoid className="px-tag">
+          {PLAYER_NAME} SAYS
+        </span>
         <p className="font-vt text-[34px] leading-none text-cream short:text-[31px] min-[400px]:text-[38px] md:text-[48px]">
           <span className="sr-only">{QUESTION_TEXT}</span>
           <span aria-hidden="true">

@@ -395,6 +395,38 @@
     background: var(--c);
     animation: twinkle var(--t) steps(2, end) var(--d) infinite;
   }
+
+  /* loader heartbeat: echoes timed to the "lub" (14%) and "dub" (42%) of animate-beat */
+  .heart-echo {
+    opacity: 0;
+    animation: heart-echo 1.1s steps(6, end) 0.15s infinite;
+  }
+  .heart-echo--dub {
+    animation-name: heart-echo-dub;
+    animation-delay: 0.46s;
+  }
+  @keyframes heart-echo {
+    0% {
+      opacity: 0.5;
+      scale: 1;
+    }
+    70%,
+    100% {
+      opacity: 0;
+      scale: 1.75;
+    }
+  }
+  @keyframes heart-echo-dub {
+    0% {
+      opacity: 0.3;
+      scale: 1;
+    }
+    55%,
+    100% {
+      opacity: 0;
+      scale: 1.45;
+    }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -408,7 +440,8 @@
     animation: none !important;
   }
   .crt-sweep,
-  .crt-flicker {
+  .crt-flicker,
+  .heart-echo {
     display: none;
   }
   .float-heart {

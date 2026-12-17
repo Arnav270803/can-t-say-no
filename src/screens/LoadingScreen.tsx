@@ -78,16 +78,17 @@ export function LoadingScreen({ onStart }: { onStart: () => void }) {
     <div className="screen">
       <Hud left={`1UP  ${PLAYER_NAME}`} right="HI 99999" />
 
+      {/* weighted spacers keep title, heart and loading bar evenly spread on any screen height */}
       <div className="flex w-full max-w-[560px] flex-1 flex-col items-center">
-        <GameTitle size="hero" onTap={onTitleTap} className="mt-[clamp(20px,8dvh,96px)]" />
+        <div className="min-h-[16px] grow-3" />
+        <GameTitle size="hero" onTap={onTitleTap} />
         <Tagline className="mt-5">a love story in 8-bit</Tagline>
 
-        {/* the heart floats in whatever space is left */}
-        <div className="flex min-h-[160px] w-full flex-1 items-center justify-center py-6 tiny:hidden">
-          <HeroHeart />
-        </div>
+        <div className="min-h-[20px] grow-2 tiny:hidden" />
+        <HeroHeart className="tiny:hidden" />
+        <div className="min-h-[20px] grow-2" />
 
-        <div className="w-full max-w-[440px] tiny:mt-6">
+        <div className="w-full max-w-[440px]">
           <LoadingBar line={LINES[line]} lineKey={line} />
 
           <div className="mt-6 flex h-[32px] items-center justify-center">
@@ -114,15 +115,24 @@ export function LoadingScreen({ onStart }: { onStart: () => void }) {
             Hold on… something important is loading.
           </p>
         </div>
+        <div className="min-h-[12px] grow-[2.5]" />
       </div>
     </div>
   )
 }
 
+const HEART_SIZE = 'w-[126px] md:w-[144px]'
+
 function HeroHeart({ className = '' }: { className?: string }) {
   return (
-    <div className={`relative grid shrink-0 place-items-center ${className}`} aria-hidden="true">
-      <PixelHeart tone="pink" className="w-[108px] animate-beat drop-shadow-[6px_6px_0_#6b0a38] md:w-[144px]" />
+    <div className={`relative grid shrink-0 place-items-center py-3 ${className}`} aria-hidden="true">
+      {/* heartbeat: pixel echoes ripple out on the "lub" and the "dub" */}
+      <PixelHeart tone="pink" className={`heart-echo col-start-1 row-start-1 ${HEART_SIZE}`} />
+      <PixelHeart tone="blush" className={`heart-echo heart-echo--dub col-start-1 row-start-1 ${HEART_SIZE}`} />
+      <PixelHeart
+        tone="pink"
+        className={`col-start-1 row-start-1 animate-beat drop-shadow-[6px_6px_0_#6b0a38] ${HEART_SIZE}`}
+      />
       <PixelHeart variant="mini" tone="blush" size={14} className="absolute top-[36%] -left-[38px] animate-bob" />
       <PixelHeart
         variant="mini"

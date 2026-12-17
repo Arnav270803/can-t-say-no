@@ -413,8 +413,8 @@ export function QuestionScreen({ onYes }: { onYes: (attempts: number) => void })
                   className="absolute top-1/2 left-4 -translate-y-1/2 animate-blink"
                 />
                 <span className="font-pixel text-[32px] leading-none text-px-shadow-sm md:text-[40px]">YES</span>
-                <span className="mt-3 px-6 text-center font-vt text-[19px] leading-none tracking-[0.08em] uppercase short:mt-2">
-                  {dodges >= 2 ? 'only option' : 'press start'}
+                <span className="mt-3 px-3 text-center font-vt text-[19px] leading-none tracking-[0.08em] uppercase short:mt-2">
+                  {dodges >= 2 ? 'only option' : 'player 2 ready'}
                 </span>
               </PixelButton>
             </motion.div>

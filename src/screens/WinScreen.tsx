@@ -49,7 +49,7 @@ export function WinScreen({ attempts, onReplay }: { attempts: number; onReplay: 
   }
 
   return (
-    <div className="screen" onPointerDown={onTap}>
+    <div className="screen" data-testid="screen-win" onPointerDown={onTap}>
       <PixelConfetti ref={confetti} />
 
       {/* the block sits centred in the space above PLAY AGAIN, which stays near the bottom;

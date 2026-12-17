@@ -321,7 +321,7 @@ export function QuestionScreen({ onYes }: { onYes: (attempts: number) => void })
   const dodges = Math.max(0, attempts - 1)
 
   return (
-    <div className="screen">
+    <div className="screen" data-testid="screen-question">
       <Hud left="LEVEL 1" right="PLAYER 2">
         <div className="mt-3 flex h-[1em] justify-center" aria-live="polite">
           {attempts > 0 && (
@@ -403,6 +403,7 @@ export function QuestionScreen({ onYes }: { onYes: (attempts: number) => void })
             >
               <PixelButton
                 ref={yesRef}
+                data-testid="btn-yes"
                 onClick={pressYes}
                 aria-label="Yes"
                 className="h-[112px] w-full short:h-[96px] tiny:h-[80px] md:h-[136px] lg:h-[160px]"
@@ -424,6 +425,7 @@ export function QuestionScreen({ onYes }: { onYes: (attempts: number) => void })
           {phase !== 'armed' && (
             <PixelButton
               ref={noInlineRef}
+              data-testid="btn-no"
               variant="dark"
               onClick={pressNoFirstTime}
               aria-label="No"
@@ -445,6 +447,7 @@ export function QuestionScreen({ onYes }: { onYes: (attempts: number) => void })
           <motion.button
             ref={noScope}
             type="button"
+            data-testid="btn-no-runner"
             aria-label="No (it runs away)"
             className="px-btn px-btn--dark pointer-events-auto fixed top-0 left-0 z-40 h-[76px] w-[124px] md:h-[92px] md:w-[148px] lg:h-[108px] lg:w-[176px]"
             style={{ x: noX, y: noY }}

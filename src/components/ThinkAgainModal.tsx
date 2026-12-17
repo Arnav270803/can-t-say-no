@@ -67,6 +67,7 @@ function SystemWindow({ onClose }: { onClose: () => void }) {
       <div className="absolute inset-0 bg-wine-950/80" />
       <motion.div
         ref={windowRef}
+        data-testid="modal-think-again"
         role="dialog"
         aria-modal="true"
         aria-labelledby="think-again-title"
@@ -105,7 +106,7 @@ function SystemWindow({ onClose }: { onClose: () => void }) {
             <br />
             Look at him. Look. At. Him.
           </p>
-          <PixelButton ref={okRef} onClick={onClose} className="mt-6 h-[48px] gap-0 px-5">
+          <PixelButton ref={okRef} data-testid="btn-modal-ok" onClick={onClose} className="mt-6 h-[48px] gap-0 px-5">
             <span className="flex items-center gap-3 font-pixel text-[12px] leading-none">
               <PixelSprite sprite={ARROW_RIGHT} size={8} tint="#ffffff" />
               OK, FINE

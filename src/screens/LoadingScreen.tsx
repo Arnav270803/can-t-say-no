@@ -75,7 +75,7 @@ export function LoadingScreen({ onStart }: { onStart: () => void }) {
   }
 
   return (
-    <div className="screen">
+    <div className="screen" data-testid="screen-loading">
       <Hud left={`1UP  ${PLAYER_NAME}`} right="HI 99999" />
 
       {/* weighted spacers keep title, heart and loading bar evenly spread on any screen height */}
@@ -96,6 +96,7 @@ export function LoadingScreen({ onStart }: { onStart: () => void }) {
               {canStart && (
                 <motion.button
                   type="button"
+                  data-testid="press-start"
                   onClick={start}
                   className="px-4 py-2 font-pixel text-[12px] leading-none text-gold lg:text-[14px]"
                   initial={{ opacity: 0, scale: 0.5 }}

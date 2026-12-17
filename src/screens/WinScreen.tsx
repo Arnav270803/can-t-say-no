@@ -114,7 +114,7 @@ export function WinScreen({ attempts, onReplay }: { attempts: number; onReplay: 
         </motion.p>
 
         <motion.dl
-          className="mt-6 flex w-full max-w-[300px] flex-col gap-[10px] font-pixel text-[10px] leading-none text-blush short:mt-4"
+          className="mt-6 flex w-full max-w-[300px] flex-col gap-[10px] font-pixel text-[10px] leading-none text-blush short:mt-4 lg:max-w-[380px] lg:gap-[13px] lg:text-[13px]"
           {...appear(1.05)}
         >
           <Stat label="SCORE" value="99999" />
@@ -127,7 +127,7 @@ export function WinScreen({ attempts, onReplay }: { attempts: number; onReplay: 
       <motion.button
         type="button"
         onClick={onReplay}
-        className="relative shrink-0 px-3 py-2 font-pixel text-[10px] leading-none text-blush underline decoration-2 underline-offset-[6px]"
+        className="relative shrink-0 px-3 py-2 font-pixel text-[10px] leading-none text-blush underline decoration-2 underline-offset-[6px] lg:text-[13px]"
         {...appear(1.3)}
       >
         PLAY AGAIN

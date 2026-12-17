@@ -323,7 +323,7 @@ export function QuestionScreen({ onYes }: { onYes: (attempts: number) => void })
   return (
     <div className="screen">
       <Hud left="LEVEL 1" right="PLAYER 2">
-        <div className="mt-3 flex h-[10px] justify-center" aria-live="polite">
+        <div className="mt-3 flex h-[1em] justify-center" aria-live="polite">
           {attempts > 0 && (
             <motion.p
               key={attempts}
@@ -346,13 +346,13 @@ export function QuestionScreen({ onYes }: { onYes: (attempts: number) => void })
 
       <div
         data-dodge-avoid
-        className={`px-panel mt-[clamp(30px,5dvh,52px)] w-full max-w-[560px] shrink-0 px-5 pt-7 pb-7 tiny:mt-6 tiny:pt-5 tiny:pb-4 ${typed ? '' : 'cursor-pointer'}`}
+        className={`px-panel mt-[clamp(30px,5dvh,52px)] w-full max-w-[560px] shrink-0 px-5 pt-7 pb-7 tiny:mt-6 tiny:pt-5 tiny:pb-4 lg:max-w-[672px] lg:px-8 lg:pt-9 lg:pb-9 ${typed ? '' : 'cursor-pointer'}`}
         onClick={() => setTyped(true)}
       >
         <span data-dodge-avoid className="px-tag">
           {PLAYER_NAME} SAYS
         </span>
-        <p className="font-vt text-[34px] leading-none text-cream short:text-[31px] min-[400px]:text-[38px] md:text-[48px]">
+        <p className="font-vt text-[34px] leading-none text-cream short:text-[31px] min-[400px]:text-[38px] md:text-[48px] lg:text-[56px]">
           <span className="sr-only">{QUESTION_TEXT}</span>
           <span aria-hidden="true">
             <TypedText
@@ -381,7 +381,7 @@ export function QuestionScreen({ onYes }: { onYes: (attempts: number) => void })
 
       <div
         ref={arenaRef}
-        className="relative flex min-h-[132px] w-full max-w-[560px] flex-1 items-center justify-center tiny:mt-4 tiny:min-h-[104px]"
+        className="relative flex min-h-[132px] w-full max-w-[560px] flex-1 items-center justify-center tiny:mt-4 tiny:min-h-[104px] lg:max-w-[672px]"
       >
         <motion.div
           ref={rowRef}
@@ -405,15 +405,16 @@ export function QuestionScreen({ onYes }: { onYes: (attempts: number) => void })
                 ref={yesRef}
                 onClick={pressYes}
                 aria-label="Yes"
-                className="h-[112px] w-full short:h-[96px] tiny:h-[80px] md:h-[136px]"
+                className="h-[112px] w-full short:h-[96px] tiny:h-[80px] md:h-[136px] lg:h-[160px]"
               >
                 <PixelSprite
                   sprite={ARROW_RIGHT}
-                  size={12}
-                  className="absolute top-1/2 left-4 -translate-y-1/2 animate-blink"
+                  className="absolute top-1/2 left-4 w-[12px] -translate-y-1/2 animate-blink lg:left-5 lg:w-[16px]"
                 />
-                <span className="font-pixel text-[32px] leading-none text-px-shadow-sm md:text-[40px]">YES</span>
-                <span className="mt-3 px-3 text-center font-vt text-[19px] leading-none tracking-[0.08em] uppercase short:mt-2">
+                <span className="font-pixel text-[32px] leading-none text-px-shadow-sm md:text-[40px] lg:text-[48px]">
+                  YES
+                </span>
+                <span className="mt-3 px-3 text-center font-vt text-[19px] leading-none tracking-[0.08em] uppercase short:mt-2 lg:text-[23px]">
                   {dodges >= 2 ? 'only option' : 'player 2 ready'}
                 </span>
               </PixelButton>
@@ -426,10 +427,10 @@ export function QuestionScreen({ onYes }: { onYes: (attempts: number) => void })
               variant="dark"
               onClick={pressNoFirstTime}
               aria-label="No"
-              className="h-[112px] w-full short:h-[96px] tiny:h-[80px] md:h-[136px]"
+              className="h-[112px] w-full short:h-[96px] tiny:h-[80px] md:h-[136px] lg:h-[160px]"
             >
-              <span className="font-pixel text-[28px] leading-none md:text-[34px]">NO</span>
-              <span className="mt-3 font-vt text-[19px] leading-none tracking-[0.12em] uppercase short:mt-2">
+              <span className="font-pixel text-[28px] leading-none md:text-[34px] lg:text-[40px]">NO</span>
+              <span className="mt-3 font-vt text-[19px] leading-none tracking-[0.12em] uppercase short:mt-2 lg:text-[23px]">
                 nice try
               </span>
             </PixelButton>
@@ -445,11 +446,13 @@ export function QuestionScreen({ onYes }: { onYes: (attempts: number) => void })
             ref={noScope}
             type="button"
             aria-label="No (it runs away)"
-            className="px-btn px-btn--dark pointer-events-auto fixed top-0 left-0 z-40 h-[76px] w-[124px] md:h-[92px] md:w-[148px]"
+            className="px-btn px-btn--dark pointer-events-auto fixed top-0 left-0 z-40 h-[76px] w-[124px] md:h-[92px] md:w-[148px] lg:h-[108px] lg:w-[176px]"
             style={{ x: noX, y: noY }}
           >
-            <span className="font-pixel text-[22px] leading-none md:text-[26px]">NO</span>
-            <span className="mt-2 font-vt text-[17px] leading-none tracking-[0.12em] uppercase">catch me</span>
+            <span className="font-pixel text-[22px] leading-none md:text-[26px] lg:text-[30px]">NO</span>
+            <span className="mt-2 font-vt text-[17px] leading-none tracking-[0.12em] uppercase lg:text-[20px]">
+              catch me
+            </span>
           </motion.button>
         </OverlayPortal>
       )}
@@ -475,13 +478,13 @@ function Hint({ phase, dodges, growth, maxed }: { phase: Phase; dodges: number; 
   }
 
   return (
-    <div className="mt-4 flex min-h-[40px] shrink-0 flex-col items-center justify-center gap-[10px] text-center font-pixel leading-none">
-      <p className="flex items-center gap-3 text-[10px] text-gold">
-        {phase !== 'armed' && <PixelSprite sprite={ARROW_DOWN} size={7} className="animate-blink" />}
+    <div className="mt-4 flex min-h-[40px] shrink-0 flex-col items-center justify-center gap-[10px] text-center font-pixel leading-none lg:min-h-[52px] lg:gap-[14px]">
+      <p className="flex items-center gap-3 text-[10px] text-gold lg:text-[13px]">
+        {phase !== 'armed' && <PixelSprite sprite={ARROW_DOWN} className="w-[7px] animate-blink lg:w-[14px]" />}
         {top}
-        {phase !== 'armed' && <PixelSprite sprite={ARROW_DOWN} size={7} className="animate-blink" />}
+        {phase !== 'armed' && <PixelSprite sprite={ARROW_DOWN} className="w-[7px] animate-blink lg:w-[14px]" />}
       </p>
-      <p className="text-[8px] text-blush">{bottom}</p>
+      <p className="text-[8px] text-blush lg:text-[11px]">{bottom}</p>
     </div>
   )
 }

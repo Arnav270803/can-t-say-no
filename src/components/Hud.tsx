@@ -15,12 +15,15 @@ interface HudProps {
  */
 export function Hud({ left, right, lives = 3, maxLives = 5, children }: HudProps) {
   return (
-    <div data-dodge-avoid className="w-full max-w-[560px] shrink-0 font-pixel text-[10px] leading-none text-blush md:text-[12px]">
+    <div
+      data-dodge-avoid
+      className="w-full max-w-[560px] shrink-0 font-pixel text-[10px] leading-none text-blush md:text-[12px] lg:max-w-[672px] lg:text-[14px]"
+    >
       <div className="flex items-center justify-between gap-3">
         <span className="whitespace-nowrap">{left}</span>
-        <span className="flex gap-[5px]" role="img" aria-label={`${lives} of ${maxLives} lives`}>
+        <span className="flex gap-[5px] lg:gap-[7px]" role="img" aria-label={`${lives} of ${maxLives} lives`}>
           {Array.from({ length: maxLives }, (_, i) => (
-            <PixelHeart key={i} variant="mini" tone={i < lives ? 'pink' : 'dim'} size={14} />
+            <PixelHeart key={i} variant="mini" tone={i < lives ? 'pink' : 'dim'} className="w-[14px] lg:w-[21px]" />
           ))}
         </span>
         <span className="whitespace-nowrap">{right}</span>

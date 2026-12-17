@@ -88,16 +88,16 @@ export function LoadingScreen({ onStart }: { onStart: () => void }) {
         <HeroHeart className="tiny:hidden" />
         <div className="min-h-[20px] grow-2" />
 
-        <div className="w-full max-w-[440px]">
+        <div className="w-full max-w-[440px] lg:max-w-[528px]">
           <LoadingBar line={LINES[line]} lineKey={line} />
 
-          <div className="mt-6 flex h-[32px] items-center justify-center">
+          <div className="mt-6 flex h-[32px] items-center justify-center lg:h-[38px]">
             <AnimatePresence>
               {canStart && (
                 <motion.button
                   type="button"
                   onClick={start}
-                  className="px-4 py-2 font-pixel text-[12px] leading-none text-gold"
+                  className="px-4 py-2 font-pixel text-[12px] leading-none text-gold lg:text-[14px]"
                   initial={{ opacity: 0, scale: 0.5 }}
                   animate={{ opacity: 1, scale: 1 }}
                   transition={{ type: 'spring', stiffness: 520, damping: 16 }}
@@ -111,7 +111,7 @@ export function LoadingScreen({ onStart }: { onStart: () => void }) {
             </AnimatePresence>
           </div>
 
-          <p className="mt-2 text-center font-vt text-[20px] leading-tight text-blush/75">
+          <p className="mt-2 text-center font-vt text-[20px] leading-tight text-blush/75 lg:text-[24px]">
             Hold on… something important is loading.
           </p>
         </div>
@@ -121,7 +121,7 @@ export function LoadingScreen({ onStart }: { onStart: () => void }) {
   )
 }
 
-const HEART_SIZE = 'w-[126px] md:w-[144px]'
+const HEART_SIZE = 'w-[126px] md:w-[144px] lg:w-[162px]'
 
 function HeroHeart({ className = '' }: { className?: string }) {
   return (
@@ -160,13 +160,16 @@ function LoadingBar({ line, lineKey }: { line: string; lineKey: number }) {
 
   return (
     <div>
-      <div className="mb-5 flex min-h-[40px] items-end justify-between gap-4">
-        <p className="min-w-0 flex-1 font-pixel text-[10px] leading-[1.8] text-cream">
+      <div className="mb-5 flex min-h-[40px] items-end justify-between gap-4 lg:min-h-[48px]">
+        <p className="min-w-0 flex-1 font-pixel text-[10px] leading-[1.8] text-cream lg:text-[12px]">
           <TypedText key={lineKey} segments={[{ text: line }]} speed={34} />
         </p>
-        <p className="shrink-0 font-pixel text-[28px] leading-none text-gold text-px-shadow-sm" aria-hidden="true">
+        <p
+          className="shrink-0 font-pixel text-[28px] leading-none text-gold text-px-shadow-sm lg:text-[34px]"
+          aria-hidden="true"
+        >
           {pct}
-          <span className="text-[12px]">%</span>
+          <span className="text-[12px] lg:text-[14px]">%</span>
         </p>
       </div>
       <div
@@ -178,7 +181,7 @@ function LoadingBar({ line, lineKey }: { line: string; lineKey: number }) {
         className="px-panel flex gap-[3px] p-[5px]"
       >
         {Array.from({ length: SEGMENTS }, (_, i) => (
-          <span key={i} className="relative h-[20px] flex-1 bg-wine-700 min-[400px]:h-[22px]">
+          <span key={i} className="relative h-[20px] flex-1 bg-wine-700 min-[400px]:h-[22px] lg:h-[26px]">
             {i < filled && (
               <span className="absolute inset-0 bg-pink shadow-[inset_0_-4px_0_#b8125f,inset_0_4px_0_#ff85b8]" />
             )}

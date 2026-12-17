@@ -277,6 +277,13 @@
       0 -2px 0 0 var(--color-pink),
       0 2px 0 0 var(--color-pink);
   }
+  @media (min-width: 1024px) {
+    .px-tag {
+      top: -19px;
+      padding: 7px 10px 6px;
+      font-size: 12px;
+    }
+  }
 
   .title-stripes {
     background: repeating-linear-gradient(180deg, var(--color-gold-dark) 0 2px, transparent 2px 5px);

@@ -1,11 +1,18 @@
 import { useReducedMotion } from 'motion/react'
 import { useEffect, useImperativeHandle, useRef, type Ref } from 'react'
 import { C } from '../lib/palette'
+import { COIN_PALETTE, COIN_ROWS } from '../lib/sprites'
 
 export interface ConfettiHandle {
-  /** Bursts pixels and hearts out of a point (viewport coordinates). */
+  /** Bursts pixels and hearts (or coins and hearts) out of a point (viewport coordinates). */
   burst: (x: number, y: number, amount?: number) => void
+  /** Jackpot variant: a downpour of coins and hearts for `ms`, then a light trickle. */
+  shower: (ms: number) => void
+  /** Removes everything and stops any rain. */
+  clear: () => void
 }
+
+type Kind = 'square' | 'heart' | 'coin'
 
 interface Particle {
   x: number
@@ -15,23 +22,34 @@ interface Particle {
   gravity: number
   size: number
   color: string
-  heart: boolean
+  kind: Kind
   spin: number
 }
 
 const COLORS = [C.pink, C.gold, C.blush, C.cream, C.pinkLight]
+const HEART_COLORS = [C.pink, C.blush, C.pinkLight, C.gold]
 const HEART = ['0110110', '1111111', '1111111', '0111110', '0011100', '0001000']
+const COIN_COLORS = COIN_PALETTE as Record<string, string>
 const GRID = 3 // everything snaps to a 3px grid, so it moves like sprites
 const MAX_PARTICLES = 420
 
 const pick = <T,>(items: readonly T[]) => items[Math.floor(Math.random() * items.length)]
 const snap = (v: number) => Math.round(v / GRID) * GRID
 
-/** Full-screen canvas of pixel confetti: bursts on demand plus a gentle rain of hearts. */
-export function PixelConfetti({ ref }: { ref?: Ref<ConfettiHandle> }) {
+interface PixelConfettiProps {
+  ref?: Ref<ConfettiHandle>
+  /** party: pixel confetti and a gentle heart rain (win screen) · jackpot: coins and hearts, rain on demand */
+  variant?: 'party' | 'jackpot'
+  className?: string
+}
+
+/** Full-screen canvas of pixel confetti. */
+export function PixelConfetti({ ref, variant = 'party', className = '' }: PixelConfettiProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const particles = useRef<Particle[]>([])
+  const rain = useRef({ until: 0, trickle: false })
   const reduced = useReducedMotion() ?? false
+  const jackpot = variant === 'jackpot'
 
   useImperativeHandle(
     ref,
@@ -42,21 +60,36 @@ export function PixelConfetti({ ref }: { ref?: Ref<ConfettiHandle> }) {
         for (let i = 0; i < amount && list.length < MAX_PARTICLES; i++) {
           const angle = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.7
           const speed = 4 + Math.random() * 9
+          const kind: Kind = jackpot
+            ? Math.random() < 0.55
+              ? 'coin'
+              : 'heart'
+            : Math.random() < 0.35
+              ? 'heart'
+              : 'square'
           list.push({
             x,
             y,
             vx: Math.cos(angle) * speed,
             vy: Math.sin(angle) * speed,
             gravity: 0.2 + Math.random() * 0.12,
-            size: pick([6, 9, 12]),
-            color: pick(COLORS),
-            heart: Math.random() < 0.35,
+            size: kind === 'coin' ? pick([16, 24]) : pick([6, 9, 12]),
+            color: pick(kind === 'heart' && jackpot ? HEART_COLORS : COLORS),
+            kind,
             spin: Math.random() * Math.PI * 2,
           })
         }
       },
+      shower(ms) {
+        if (reduced) return
+        rain.current = { until: performance.now() + ms, trickle: true }
+      },
+      clear() {
+        particles.current.length = 0
+        rain.current = { until: 0, trickle: false }
+      },
     }),
-    [reduced],
+    [reduced, jackpot],
   )
 
   useEffect(() => {
@@ -83,26 +116,43 @@ export function PixelConfetti({ ref }: { ref?: Ref<ConfettiHandle> }) {
     let last = performance.now()
     let rainClock = 0
 
+    const drop = (kind: Kind, fast: boolean) => {
+      particles.current.push({
+        x: Math.random() * width,
+        y: -24,
+        vx: (Math.random() - 0.5) * 0.6,
+        vy: fast ? 2.5 + Math.random() * 2 : 1 + Math.random() * 1.2,
+        gravity: fast ? 0.03 : 0,
+        size: kind === 'coin' ? pick([16, 24]) : pick([9, 12, 15]),
+        color: pick(jackpot ? HEART_COLORS : COLORS),
+        kind,
+        spin: Math.random() * Math.PI * 2,
+      })
+    }
+
     const frame = (now: number) => {
       const dt = Math.min(48, now - last) / 16.67
       last = now
       const list = particles.current
 
-      // soft rain of hearts from the top
       rainClock += dt
-      if (rainClock > 9 && list.length < MAX_PARTICLES) {
-        rainClock = 0
-        list.push({
-          x: Math.random() * width,
-          y: -24,
-          vx: (Math.random() - 0.5) * 0.6,
-          vy: 1 + Math.random() * 1.2,
-          gravity: 0,
-          size: pick([9, 12, 15]),
-          color: pick(COLORS),
-          heart: true,
-          spin: Math.random() * Math.PI * 2,
-        })
+      if (list.length < MAX_PARTICLES) {
+        if (!jackpot) {
+          // soft rain of hearts from the top
+          if (rainClock > 9) {
+            rainClock = 0
+            drop('heart', false)
+          }
+        } else if (now < rain.current.until) {
+          // jackpot downpour
+          if (rainClock > 1.4) {
+            rainClock = 0
+            drop(Math.random() < 0.6 ? 'coin' : 'heart', true)
+          }
+        } else if (rain.current.trickle && rainClock > 14) {
+          rainClock = 0
+          drop(Math.random() < 0.5 ? 'coin' : 'heart', false)
+        }
       }
 
       ctx.clearRect(0, 0, width, height)
@@ -113,22 +163,36 @@ export function PixelConfetti({ ref }: { ref?: Ref<ConfettiHandle> }) {
           p.vx *= 0.985
           p.vy = Math.min(p.vy, 7)
         }
-        p.spin += 0.05 * dt
+        p.spin += (p.kind === 'coin' ? 0.12 : 0.05) * dt
         p.x += (p.vx + (p.gravity === 0 ? Math.sin(p.spin) * 0.5 : 0)) * dt
         p.y += p.vy * dt
         if (p.y > height + 30 || p.x < -40 || p.x > width + 40) {
           list.splice(i, 1)
           continue
         }
-        ctx.fillStyle = p.color
         const x = snap(p.x)
         const y = snap(p.y)
-        if (p.heart) {
+        if (p.kind === 'heart') {
+          ctx.fillStyle = p.color
           const unit = p.size / 6
           for (let r = 0; r < HEART.length; r++)
             for (let c = 0; c < 7; c++) if (HEART[r][c] === '1') ctx.fillRect(x + c * unit, y + r * unit, unit, unit)
+        } else if (p.kind === 'coin') {
+          // the coin flips: its width narrows and widens in pixel steps
+          const unit = p.size / 8
+          const squash = Math.max(0.25, Math.round(Math.abs(Math.cos(p.spin)) * 4) / 4)
+          const w = unit * squash
+          const cx = x + p.size / 2
+          for (let r = 0; r < 8; r++)
+            for (let c = 0; c < 8; c++) {
+              const color = COIN_COLORS[COIN_ROWS[r][c]]
+              if (!color) continue
+              ctx.fillStyle = color
+              ctx.fillRect(Math.round(cx + (c - 4) * w), y + r * unit, Math.ceil(w), unit)
+            }
         } else {
           // confetti flips: width shrinks and grows in steps
+          ctx.fillStyle = p.color
           const w = Math.max(GRID, snap(p.size * Math.abs(Math.cos(p.spin))))
           ctx.fillRect(x, y, w, p.size)
         }
@@ -141,7 +205,13 @@ export function PixelConfetti({ ref }: { ref?: Ref<ConfettiHandle> }) {
       cancelAnimationFrame(raf)
       observer.disconnect()
     }
-  }, [reduced])
+  }, [reduced, jackpot])
 
-  return <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 size-full" aria-hidden="true" />
+  return (
+    <canvas
+      ref={canvasRef}
+      className={`pointer-events-none absolute inset-0 size-full ${className}`}
+      aria-hidden="true"
+    />
+  )
 }

@@ -67,11 +67,26 @@ export const HEARTS: Record<HeartVariant, Record<HeartTone, Sprite>> = {
   mini: heartSet(HEART_MINI),
 }
 
-/* ---------------- placeholder avatar (16 x 16) ---------------- */
+/* ---------------- placeholder avatar (16 x 16), with moods ---------------- */
 
-export const AVATAR: Sprite = {
+// rows from the Q2 concept board (reference/q2-common.js)
+const AVATAR_PALETTE = {
+  H: '#2a0f1f',
+  S: '#f2c4a0',
+  s: '#d99c7a',
+  E: C.wine950,
+  w: '#ffffff',
+  B: '#f59a9a',
+  M: '#7a1f3d',
+  T: C.pink,
+  K: '#ff4d6d', // heart eyes
+  L: '#6ec6ff', // tears
+  R: C.pinkLight, // flushed cheeks
+}
+
+const AVATAR_ROWS = {
   // short spiky hair, ears, a grin and a pink tee
-  rows: [
+  smile: [
     '................',
     '.....H.HH.H.....',
     '....HHHHHHHH....',
@@ -89,17 +104,99 @@ export const AVATAR: Sprite = {
     '..TTTTTSSTTTTT..',
     '.TTTTTTTTTTTTTT.',
   ],
-  palette: {
-    H: '#2a0f1f',
-    S: '#f2c4a0',
-    s: '#d99c7a',
-    E: C.wine950,
-    w: '#ffffff',
-    B: '#f59a9a',
-    M: '#7a1f3d',
-    T: C.pink,
-  },
+  smug: [
+    '................',
+    '.....H.HH.H.....',
+    '....HHHHHHHH....',
+    '...HHHHHHHHHH...',
+    '..HHHHHHHHHHHH..',
+    '..HHSSSSSSSHHH..',
+    '..HSSEESSSSEESH.',
+    '..HSSSSSSSSSSH..',
+    '.SSSwESSSSwESSS.',
+    '.SSSEESSSSEESSS.',
+    '..SBSSSSSSMSBS..',
+    '...SSSSSMMSSS...',
+    '....sSSSSSSs....',
+    '.....sSSSSs.....',
+    '..TTTTTSSTTTTT..',
+    '.TTTTTTTTTTTTTT.',
+  ],
+  love: [
+    '................',
+    '.....H.HH.H.....',
+    '....HHHHHHHH....',
+    '...HHHHHHHHHH...',
+    '..HHHHHHHHHHHH..',
+    '..HHSSSSSSSHHH..',
+    '..HSSSSSSSSSSH..',
+    '.SSSKKSKKSKKSSSS',
+    '.SSSKKSKKSKKSSSS',
+    '..SKSSSSSSSSKS..',
+    '..SRSSMSSMSSR...',
+    '...SSSSMMSSSS...',
+    '....sSSSSSSs....',
+    '.....sSSSSs.....',
+    '..TTTTTSSTTTTT..',
+    '.TTTTTTTTTTTTTT.',
+  ],
+  sulk: [
+    '................',
+    '.....H.HH.H.....',
+    '....HHHHHHHH....',
+    '...HHHHHHHHHH...',
+    '..HHHHHHHHHHHH..',
+    '..HHSSSSSSSHHH..',
+    '..HSSSSSSSSSSH..',
+    '.SSSSESSSSESSSS.',
+    '.SSSwESSSSwESSS.',
+    '..SSSSSSSSSSSS..',
+    '..SSSSSSSSSSSS..',
+    '...SSSMMMMSS....',
+    '....sSSSSSSs....',
+    '.....sSSSSs.....',
+    '..TTTTTSSTTTTT..',
+    '.TTTTTTTTTTTTTT.',
+  ],
+  cry: [
+    '................',
+    '.....H.HH.H.....',
+    '....HHHHHHHH....',
+    '...HHHHHHHHHH...',
+    '..HHHHHHHHHHHH..',
+    '..HHSSSSSSSHHH..',
+    '..HSSSSSSSSSSH..',
+    '.SSSSESSSSESSSS.',
+    '.SSSwESSSSwESSS.',
+    '..SSLSSSSSSLSS..',
+    '..SSSSSSSSSSSS..',
+    '...SSSMMMMSS....',
+    '....sSSSSSSs....',
+    '.....sSSSSs.....',
+    '..TTTTTSSTTTTT..',
+    '.TTTTTTTTTTTTTT.',
+  ],
+} as const
+
+export type AvatarMood = keyof typeof AVATAR_ROWS
+
+const avatarSprite = (mood: AvatarMood): Sprite => ({ rows: AVATAR_ROWS[mood], palette: AVATAR_PALETTE })
+
+export const AVATAR_MOODS: Record<AvatarMood, Sprite> = {
+  smile: avatarSprite('smile'),
+  smug: avatarSprite('smug'),
+  love: avatarSprite('love'),
+  sulk: avatarSprite('sulk'),
+  cry: avatarSprite('cry'),
 }
+
+export const AVATAR: Sprite = AVATAR_MOODS.smile
+
+/* ---------------- coin (8 x 8) ---------------- */
+
+export const COIN_ROWS = ['..GGGG..', '.GhhGGD.', 'GhhGGGGD', 'GhGGGGGD', 'GhGGGGGD', 'GhGGGGGD', '.GGGGGD.', '..GDDD..']
+export const COIN_PALETTE = { G: C.gold, h: C.goldLight, D: C.goldDark }
+export const COIN: Sprite = { rows: COIN_ROWS, palette: COIN_PALETTE }
 
 /* ---------------- trophy with heart (16 x 15) ---------------- */
 

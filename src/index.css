@@ -229,6 +229,12 @@
     --lo: var(--color-blush);
     color: var(--color-wine-950);
   }
+  .px-btn--gold {
+    --face: var(--color-gold);
+    --hi: var(--color-gold-light);
+    --lo: var(--color-gold-dark);
+    color: var(--color-wine-950);
+  }
   .px-btn--sm {
     --u: 3px;
     --lift: 4px;
@@ -287,6 +293,120 @@
 
   .title-stripes {
     background: repeating-linear-gradient(180deg, var(--color-gold-dark) 0 2px, transparent 2px 5px);
+  }
+
+  /* ---------- Q2 slot machine (values from reference/q2-c3.html) ---------- */
+  .px-panel--cabinet {
+    --ring: var(--color-gold);
+    --ring2: var(--color-gold-dark);
+    background: linear-gradient(180deg, var(--color-wine-700), #220516);
+  }
+  .slot-reels {
+    display: flex;
+    gap: 8px;
+    padding: 8px;
+    background: var(--color-wine-950);
+    box-shadow: inset 0 0 0 4px var(--color-wine-700);
+  }
+  .slot-reel {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    background: var(--color-cream);
+  }
+  /* curved-glass shading, drawn over the spinning symbols */
+  .slot-reel::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    box-shadow:
+      inset 4px 0 0 #d9c3b0,
+      inset -4px 0 0 #d9c3b0,
+      inset 0 6px 0 #e9d8c8,
+      inset 0 -6px 0 #e9d8c8;
+  }
+  .lever-knob {
+    background: var(--color-pink);
+    box-shadow:
+      inset 4px 4px 0 var(--color-pink-light),
+      inset -4px -4px 0 var(--color-pink-dark),
+      0 -4px 0 0 var(--color-wine-950),
+      0 4px 0 0 var(--color-wine-950),
+      -4px 0 0 0 var(--color-wine-950),
+      4px 0 0 0 var(--color-wine-950);
+  }
+  .lever-rod {
+    background: #c9b8c2;
+    box-shadow:
+      inset 2px 0 0 #fff,
+      inset -2px 0 0 #8a7480;
+  }
+  .lever-base {
+    background: var(--color-wine-700);
+    box-shadow:
+      0 -3px 0 0 var(--color-cream),
+      0 3px 0 0 var(--color-cream),
+      -3px 0 0 0 var(--color-cream),
+      3px 0 0 0 var(--color-cream);
+  }
+  /* small stepped frame for the reaction avatar */
+  .px-mini-frame {
+    background: linear-gradient(180deg, #17040f, var(--color-wine-950));
+    box-shadow:
+      0 -3px 0 0 var(--color-pink),
+      0 3px 0 0 var(--color-pink),
+      -3px 0 0 0 var(--color-pink),
+      3px 0 0 0 var(--color-pink),
+      0 0 0 3px var(--color-pink-dark),
+      0 -6px 0 0 var(--color-pink-dark),
+      0 6px 0 0 var(--color-pink-dark),
+      -6px 0 0 0 var(--color-pink-dark),
+      6px 0 0 0 var(--color-pink-dark);
+  }
+  /* marquee bulbs: they chase while the reels spin and flash on a jackpot */
+  .marquee-bulb {
+    display: block;
+    width: 6px;
+    height: 6px;
+    background: var(--color-pink);
+  }
+  .marquee-bulb--chase {
+    animation: bulb-chase 0.6s steps(1, end) infinite;
+    animation-delay: calc(var(--i) * 0.2s);
+  }
+  .marquee-bulb--flash {
+    animation: bulb-flash 0.5s steps(1, end) infinite;
+    animation-delay: calc(var(--i) * 0.25s);
+  }
+  .jackpot-flash {
+    animation: jackpot-flash 0.6s steps(1, end) infinite;
+  }
+  @keyframes bulb-chase {
+    0%,
+    33% {
+      background: var(--color-gold);
+    }
+    34%,
+    100% {
+      background: var(--color-pink-deep);
+    }
+  }
+  @keyframes bulb-flash {
+    0%,
+    50% {
+      background: var(--color-gold);
+    }
+    51%,
+    100% {
+      background: var(--color-pink);
+    }
+  }
+  @keyframes jackpot-flash {
+    50% {
+      color: var(--color-cream);
+    }
   }
 
   /* ---------- CRT layer ---------- */
@@ -437,6 +557,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .marquee-bulb--chase,
+  .marquee-bulb--flash,
+  .jackpot-flash,
   .crt-scan,
   .floor,
   .pixel-star,

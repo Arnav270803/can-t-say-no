@@ -2,11 +2,21 @@ import type { ReactNode } from 'react'
 import { STAR } from '../lib/sprites'
 import { PixelSprite } from './PixelSprite'
 
-/** "★ SOME LINE ★" in wide-tracked VT323. */
-export function Tagline({ children, className = '' }: { children: ReactNode; className?: string }) {
+interface TaglineProps {
+  children: ReactNode
+  /** Press Start 2P at 11px, as on the Q2 concept (default: wide-tracked VT323) */
+  pixel?: boolean
+  className?: string
+}
+
+/** "★ SOME LINE ★" in wide-tracked VT323 (or small pixel type). */
+export function Tagline({ children, pixel = false, className = '' }: TaglineProps) {
+  const type = pixel
+    ? 'gap-[10px] font-pixel text-[11px] tracking-[0.12em] lg:text-[13px]'
+    : 'gap-3 font-vt text-[19px] tracking-[0.16em] min-[400px]:text-[21px]'
   return (
     <p
-      className={`flex shrink-0 items-center gap-3 font-vt text-[19px] leading-none tracking-[0.16em] whitespace-nowrap text-blush uppercase min-[400px]:text-[21px] ${className}`}
+      className={`flex shrink-0 items-center leading-none whitespace-nowrap text-blush uppercase ${type} ${className}`}
     >
       <PixelSprite sprite={STAR} size={10} />
       {children}

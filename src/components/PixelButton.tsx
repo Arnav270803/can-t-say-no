@@ -1,6 +1,6 @@
 import type { ComponentPropsWithRef } from 'react'
 
-type Variant = 'pink' | 'dark' | 'cream'
+type Variant = 'pink' | 'dark' | 'cream' | 'gold'
 
 interface PixelButtonProps extends ComponentPropsWithRef<'button'> {
   variant?: Variant

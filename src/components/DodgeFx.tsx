@@ -1,10 +1,8 @@
 import { AnimatePresence, motion } from 'motion/react'
+import { BUBBLE } from '../lib/bubble'
 import { stepped } from '../lib/easing'
 import type { FxItem } from '../types'
 import { OverlayPortal } from './OverlayPortal'
-
-const BUBBLE_FONT = 10
-const BUBBLE_PAD = 9
 
 /** Afterimages, sparks, tap rings and taunt bubbles left behind when NO dodges. */
 export function DodgeFx({ items }: { items: FxItem[] }) {
@@ -53,24 +51,26 @@ function Effect({ item }: { item: FxItem }) {
           transition={{ duration: 0.45, ease: stepped(4) }}
         />
       )
-    case 'bubble': {
-      // Press Start 2P is monospaced (1em per glyph), so the width is known up front.
-      const width = item.text.length * BUBBLE_FONT + BUBBLE_PAD * 2 + 6
-      const left = Math.max(8, Math.min(window.innerWidth - width - 8, item.x - width / 2))
-      const top = Math.max(8, item.y - 40)
+    case 'bubble':
+      // placed by placeBubble (lib/bubble.ts): x/y is where it comes to rest after lifting
       return (
         <motion.div
           role="status"
-          className="fixed z-[45] border-[3px] border-gold bg-wine-950 font-pixel leading-none whitespace-nowrap text-gold"
-          style={{ left, top, fontSize: BUBBLE_FONT, padding: `8px ${BUBBLE_PAD}px` }}
+          className="fixed z-[45] border-gold bg-wine-950 font-pixel leading-none whitespace-nowrap text-gold"
+          style={{
+            left: item.x,
+            top: item.y + BUBBLE.lift,
+            fontSize: BUBBLE.font,
+            padding: `${BUBBLE.padY}px ${BUBBLE.padX}px`,
+            borderWidth: BUBBLE.border,
+          }}
           initial={{ scale: 0.3, y: 6, opacity: 0 }}
-          animate={{ scale: 1, y: -10, opacity: 1 }}
+          animate={{ scale: 1, y: -BUBBLE.lift, opacity: 1 }}
           exit={{ opacity: 0, y: -22, transition: { duration: 0.3, ease: stepped(3) } }}
           transition={{ type: 'spring', stiffness: 700, damping: 16 }}
         >
           {item.text}
         </motion.div>
       )
-    }
   }
 }

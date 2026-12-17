@@ -22,4 +22,5 @@ export type FxItem =
   | { id: number; kind: 'ghost'; x: number; y: number; w: number; h: number }
   | { id: number; kind: 'spark'; x: number; y: number; dx: number; dy: number; color: string }
   | { id: number; kind: 'ring'; x: number; y: number }
+  /** x/y: top-left where the bubble comes to rest (see lib/bubble.ts) */
   | { id: number; kind: 'bubble'; x: number; y: number; text: string }

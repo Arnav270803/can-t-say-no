@@ -11,6 +11,7 @@ import { Tagline } from '../components/Tagline'
 import { ThinkAgainModal } from '../components/ThinkAgainModal'
 import { TypedText, type TypedSegment } from '../components/TypedText'
 import { PLAYER_NAME } from '../config'
+import { bubbleBox, placeBubble } from '../lib/bubble'
 import { boxFrom, boxGap, distanceToBox, pickDodgeSpot, readSafeInsets, viewportSize, type Insets } from '../lib/dodge'
 import { stepped } from '../lib/easing'
 import { C } from '../lib/palette'
@@ -29,6 +30,8 @@ const QUESTION: TypedSegment[] = [
 ]
 const QUESTION_TEXT = QUESTION.map((s) => s.text).join('')
 const TAUNTS = ['MISS!', 'CAN’T CATCH ME!', 'NOPE!', 'TRY YES ;)', '404: NO NOT FOUND']
+/** stand-ins when a long taunt has no clean room */
+const SHORT_TAUNTS = ['MISS!', 'NOPE!']
 const YES_GROWTH = 0.1 // per dodge
 const YES_MAX = 1.8
 const FLEE_RADIUS = 120 // px between cursor and NO before it bolts
@@ -80,6 +83,7 @@ export function QuestionScreen({ onYes }: { onYes: (attempts: number) => void })
   const arenaRef = useRef<HTMLDivElement>(null)
   const titleRef = useRef<HTMLDivElement>(null)
   const hintRef = useRef<HTMLDivElement>(null)
+  const dialogRef = useRef<HTMLDivElement>(null)
   /** copy currently hidden because NO is sitting on it */
   const veiled = useRef({ title: false, hint: false })
   const timers = useRef(new Set<number>())
@@ -178,6 +182,12 @@ export function QuestionScreen({ onYes }: { onYes: (attempts: number) => void })
       noX.set(spot.x)
       noY.set(spot.y)
       setNoSpot({ x: spot.x, y: spot.y })
+      // earlier taunts clear away (fading out): a new taunt replaces them, and one that
+      // NO lands on goes instead of being half-covered
+      const landing = boxFrom(spot.x, spot.y, size.width, size.height)
+      setFx((prev) =>
+        prev.filter((item) => item.kind !== 'bubble' || (!count && boxGap(bubbleBox(item), landing) >= 0)),
+      )
       void animate(el, { scale: [0.3, 1.18, 1], opacity: [0.5, 1, 1] }, { duration: 0.28, ease: stepped(4) })
 
       const nextId = () => state.nextFxId++
@@ -191,8 +201,34 @@ export function QuestionScreen({ onYes }: { onYes: (attempts: number) => void })
         }),
       ]
       if (count) {
-        const taunt = TAUNTS[Math.max(0, nextAttempts - 2) % TAUNTS.length]
-        items.push({ id: nextId(), kind: 'bubble', x: cx, y: current.y, text: taunt })
+        // the taunt goes next to where NO was: never on YES or the dialog, and off the
+        // HUD, the sound toggle and NO's new spot when there is room
+        const dialog = dialogRef.current
+        const bubbleSpace = {
+          anchor: boxFrom(current.x, current.y, size.width, size.height),
+          viewport: viewportSize(),
+          insets: state.insets,
+          hard: [
+            ...(yesLater ? [yesLater] : []),
+            ...(yesNow ? [yesNow] : []),
+            ...(dialog ? [dialog, ...dialog.querySelectorAll('[data-dodge-avoid]')] : []).map((e) =>
+              e.getBoundingClientRect(),
+            ),
+          ],
+          soft: [...avoid, boxFrom(spot.x, spot.y, size.width, size.height)],
+        }
+        const wanted = TAUNTS[Math.max(0, nextAttempts - 2) % TAUNTS.length]
+        // a long taunt with no clean room gives way to a short one
+        const options = [wanted, ...SHORT_TAUNTS.filter((t) => t !== wanted)].map((text) => ({
+          text,
+          ...placeBubble({ text, ...bubbleSpace }),
+        }))
+        const bubble =
+          options.find((o) => o.clean) ??
+          options.reduce((a, b) =>
+            b.hardOverlap < a.hardOverlap || (b.hardOverlap === a.hardOverlap && b.softOverlap < a.softOverlap) ? b : a,
+          )
+        items.push({ id: nextId(), kind: 'bubble', x: bubble.at.x, y: bubble.at.y, text: bubble.text })
         if (pointer) items.push({ id: nextId(), kind: 'ring', x: pointer.x, y: pointer.y })
         state.attempts = nextAttempts
         state.yesScale = nextScale
@@ -307,24 +343,25 @@ export function QuestionScreen({ onYes }: { onYes: (attempts: number) => void })
     return () => window.clearTimeout(id)
   }, [phase, escaped, dodge])
 
-  // Readable copy is never left half-covered: when NO lands on (or right next to)
-  // the footer hint or the title, that copy hides until NO moves on. Measured
-  // after layout, so it uses the hint's new wording (its width changes with
-  // attempts and YES's size, hence those deps).
+  // Readable copy is never left half-covered: when NO or a taunt bubble lands on
+  // (or right next to) the footer hint or the title, that copy hides until they
+  // move on. Measured after layout, so it uses the hint's new wording (its width
+  // changes with attempts and YES's size, hence those deps).
   useLayoutEffect(() => {
     const el = noScope.current
-    const no = phase === 'armed' && el && noSpot ? boxFrom(noSpot.x, noSpot.y, el.offsetWidth, el.offsetHeight) : null
+    const covers = fx.filter((item) => item.kind === 'bubble').map(bubbleBox)
+    if (phase === 'armed' && el && noSpot) covers.push(boxFrom(noSpot.x, noSpot.y, el.offsetWidth, el.offsetHeight))
     const sync = (key: 'title' | 'hint', block: HTMLElement | null) => {
       if (!block) return
-      const hide =
-        !!no && [...block.children].some((line) => boxGap(no, line.getBoundingClientRect()) < TEXT_CLEARANCE)
+      const lines = [...block.children].map((line) => line.getBoundingClientRect())
+      const hide = covers.some((c) => lines.some((line) => boxGap(c, line) < TEXT_CLEARANCE))
       if (veiled.current[key] === hide) return
       veiled.current[key] = hide
       void animate(block, { opacity: hide ? 0 : 1 }, hide ? VEIL : UNVEIL)
     }
     sync('title', titleRef.current)
     sync('hint', hintRef.current)
-  }, [phase, noSpot, noScope, animate, attempts, yesScale, yesMaxed])
+  }, [phase, noSpot, noScope, animate, fx, attempts, yesScale, yesMaxed])
 
   const pressNoFirstTime = () => {
     if (phase !== 'idle') return
@@ -383,6 +420,7 @@ export function QuestionScreen({ onYes }: { onYes: (attempts: number) => void })
       </div>
 
       <div
+        ref={dialogRef}
         data-dodge-avoid
         className={`px-panel mt-[clamp(30px,5dvh,52px)] w-full max-w-[560px] shrink-0 px-5 pt-7 pb-7 tiny:mt-6 tiny:pt-5 tiny:pb-4 lg:max-w-[672px] lg:px-8 lg:pt-9 lg:pb-9 ${typed ? '' : 'cursor-pointer'}`}
         onClick={() => setTyped(true)}

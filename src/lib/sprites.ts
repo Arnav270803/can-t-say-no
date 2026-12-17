@@ -1,0 +1,190 @@
+import { C } from './palette'
+
+/**
+ * A pixel-art sprite: one string per row, one character per pixel.
+ * Characters missing from the palette (e.g. '.') are transparent.
+ */
+export interface Sprite {
+  readonly rows: readonly string[]
+  readonly palette: Readonly<Record<string, string>>
+}
+
+/** Merges each row's runs of equal pixels into one SVG path per colour. */
+export function spritePaths(sprite: Sprite): Array<[color: string, d: string]> {
+  const byColor = new Map<string, string>()
+  sprite.rows.forEach((row, y) => {
+    let x = 0
+    while (x < row.length) {
+      const ch = row[x]
+      const color = sprite.palette[ch]
+      let end = x + 1
+      while (end < row.length && row[end] === ch) end++
+      if (color) byColor.set(color, `${byColor.get(color) ?? ''}M${x} ${y}h${end - x}v1h${x - end}z`)
+      x = end
+    }
+  })
+  return [...byColor]
+}
+
+/* ---------------- hearts ---------------- */
+
+// 9 x 8, P = body, h = shine, s = shade
+const HEART_FULL = [
+  '.PP...PP.',
+  'PhhP.PPPP',
+  'PhPPPPPPP',
+  'PPPPPPPPs',
+  '.PPPPPPs.',
+  '..PPPPs..',
+  '...PPs...',
+  '....s....',
+]
+
+// 7 x 6
+const HEART_MINI = ['.PP.PP.', 'PhPPPPP', 'PPPPPPP', '.PPPPP.', '..PPP..', '...P...']
+
+const HEART_TONES = {
+  pink: { P: C.pink, h: C.blush, s: C.pinkDark },
+  gold: { P: C.gold, h: C.goldLight, s: C.goldDark },
+  blush: { P: C.blush, h: C.cream, s: C.pinkLight },
+  cream: { P: C.cream, h: '#ffffff', s: C.blush },
+  dim: { P: C.wine600, h: C.wine600, s: C.wine700 },
+} as const
+
+export type HeartTone = keyof typeof HEART_TONES
+export type HeartVariant = 'full' | 'mini'
+
+const heartSet = (rows: readonly string[]): Record<HeartTone, Sprite> => ({
+  pink: { rows, palette: HEART_TONES.pink },
+  gold: { rows, palette: HEART_TONES.gold },
+  blush: { rows, palette: HEART_TONES.blush },
+  cream: { rows, palette: HEART_TONES.cream },
+  dim: { rows, palette: HEART_TONES.dim },
+})
+
+export const HEARTS: Record<HeartVariant, Record<HeartTone, Sprite>> = {
+  full: heartSet(HEART_FULL),
+  mini: heartSet(HEART_MINI),
+}
+
+/* ---------------- placeholder avatar (16 x 16) ---------------- */
+
+export const AVATAR: Sprite = {
+  // short spiky hair, ears, a grin and a pink tee
+  rows: [
+    '................',
+    '.....H.HH.H.....',
+    '....HHHHHHHH....',
+    '...HHHHHHHHHH...',
+    '..HHHHHHHHHHHH..',
+    '..HHSSSSSSSHHH..',
+    '..HSSSSSSSSSSH..',
+    '.SSSwESSSSwESSS.',
+    '.SSSEESSSSEESSS.',
+    '..SBSSSSSSSSBS..',
+    '..SSSSMSSMSSSS..',
+    '...SSSSMMSSSS...',
+    '....sSSSSSSs....',
+    '.....sSSSSs.....',
+    '..TTTTTSSTTTTT..',
+    '.TTTTTTTTTTTTTT.',
+  ],
+  palette: {
+    H: '#2a0f1f',
+    S: '#f2c4a0',
+    s: '#d99c7a',
+    E: C.wine950,
+    w: '#ffffff',
+    B: '#f59a9a',
+    M: '#7a1f3d',
+    T: C.pink,
+  },
+}
+
+/* ---------------- trophy with heart (16 x 15) ---------------- */
+
+export const TROPHY: Sprite = {
+  rows: [
+    '...GGGGGGGGGG...',
+    'GGGhGGGGGGGGdGGG',
+    'G..hGPPGPPGGd..G',
+    'G..hPqPPPPPGd..G',
+    'G..hPPPPPPPGd..G',
+    'GGGhGPPPPPGGdGGG',
+    '...hGGPPPGGGd...',
+    '....hGGPGGGd....',
+    '.....hGGGGd.....',
+    '.......Gd.......',
+    '.......Gd.......',
+    '.....GGGGGd.....',
+    '....BBBBBBBB....',
+    '....BYYYYYYB....',
+    '....BBBBBBBB....',
+  ],
+  palette: {
+    G: C.gold,
+    h: C.goldLight,
+    d: C.goldDark,
+    P: C.pink,
+    q: C.blush,
+    B: C.wine600,
+    Y: C.gold,
+  },
+}
+
+/* ---------------- small UI glyphs ---------------- */
+
+const SPEAKER_BODY = { S: C.cream }
+
+export const SPEAKER_ON: Sprite = {
+  rows: [
+    '....S......',
+    '...SS...W..',
+    'SSSSS.W..W.',
+    'SSSSS..W.W.',
+    'SSSSS..W.W.',
+    'SSSSS.W..W.',
+    '...SS...W..',
+    '....S......',
+  ],
+  palette: { ...SPEAKER_BODY, W: C.gold },
+}
+
+export const SPEAKER_OFF: Sprite = {
+  rows: [
+    '....S......',
+    '...SS......',
+    'SSSSS.X..X.',
+    'SSSSS..XX..',
+    'SSSSS..XX..',
+    'SSSSS.X..X.',
+    '...SS......',
+    '....S......',
+  ],
+  palette: { ...SPEAKER_BODY, X: C.pink },
+}
+
+export const CLOSE_X: Sprite = {
+  rows: ['X.....X', '.X...X.', '..X.X..', '...X...', '..X.X..', '.X...X.', 'X.....X'],
+  palette: { X: C.wine950 },
+}
+
+export const ARROW_RIGHT: Sprite = {
+  rows: ['X...', 'XX..', 'XXX.', 'XXXX', 'XXX.', 'XX..', 'X...'],
+  palette: { X: C.gold },
+}
+
+export const ARROW_DOWN: Sprite = {
+  rows: ['XXXXXXX', '.XXXXX.', '..XXX..', '...X...'],
+  palette: { X: C.gold },
+}
+
+export const STAR: Sprite = {
+  rows: ['..X..', '..X..', 'XXXXX', '.XXX.', '.X.X.'],
+  palette: { X: C.gold },
+}
+
+export const WARNING: Sprite = {
+  rows: ['...X...', '..XXX..', '..X.X..', '.XX.XX.', '.XXXXX.', 'XXX.XXX', 'XXXXXXX'],
+  palette: { X: C.wine950 },
+}

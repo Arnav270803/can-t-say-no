@@ -56,6 +56,32 @@ test('a valid submission is stored with a server timestamp and a random id', asy
   assert.deepEqual(saved.answers, FULL)
 })
 
+test("every Q3 pick is accepted: the four on the map (each showtime) and the first map's older picks", async () => {
+  const store = memoryStore()
+  const picks = [
+    { pick: 'travel' },
+    { pick: 'mkt' },
+    { pick: 'dealer' },
+    { pick: 'movie', showtime: 'noon' },
+    { pick: 'movie', showtime: 'evening' },
+    { pick: 'movie', showtime: 'night' },
+    // saved before the stops changed (old browser backups still send these)
+    { pick: 'coffee' },
+    { pick: 'lake' },
+    { pick: 'kasauli' },
+  ]
+  for (const q3 of picks) {
+    const res = await handleSubmit(post({ q3 }), store)
+    assert.equal(res.status, 200, `expected 200 for ${JSON.stringify(q3)}`)
+  }
+  const res = await handleResults(results(`?key=${KEY}`), store, KEY)
+  const { submissions } = await res.json()
+  assert.deepEqual(
+    submissions.map((s) => s.answers.q3).toSorted((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b))),
+    picks.toSorted((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b))),
+  )
+})
+
 test('partial answers are fine (?q=4 sends only the letter)', async () => {
   const store = memoryStore()
   const res = await handleSubmit(post({ q4: { message: 'hi' } }), store)

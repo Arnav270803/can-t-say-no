@@ -1,12 +1,15 @@
 /** The loader, a question step (index into STEPS in flow.ts), or the win screen. */
 export type Scene = 'loading' | 'win' | number
 
-export type DateStop = 'coffee' | 'movie' | 'lake' | 'kasauli'
+/** Q3's stops on the map */
+export type DateStop = 'movie' | 'travel' | 'mkt' | 'dealer'
+/** stops from the first version of the map: still accepted and shown for answers saved back then */
+export type LegacyDateStop = 'coffee' | 'lake' | 'kasauli'
 export type ShowTime = 'noon' | 'evening' | 'night'
 
 /** Q3: where she picked for the first date (the movies need a showtime to count). */
 export interface DatePick {
-  pick: DateStop
+  pick: DateStop | LegacyDateStop
   showtime?: ShowTime
 }
 

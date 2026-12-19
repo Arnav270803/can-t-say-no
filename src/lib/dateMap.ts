@@ -4,14 +4,15 @@ import type { DateStop, Point } from '../types'
  * Q3's world map. Everything is placed in % of the map box, so the map can
  * take whatever height the screen leaves it; node centres and road shapes come
  * from reference/q3-c2.html (a 350 x 392 board). START sits a little lower
- * than there so it clears COFFEE & CHAOS on short phones.
+ * than there so it clears DEALER'S CHOICE on short phones. (The stops took over
+ * the first map's spots: dealer was coffee, Majnu ka Tila the lake, travel Kasauli.)
  */
 export const NODE_AT: Record<DateStop | 'start', Point> = {
   start: { x: 12, y: 90 },
-  coffee: { x: 25, y: 67 },
+  dealer: { x: 25, y: 67 },
   movie: { x: 70, y: 70 },
-  lake: { x: 30, y: 35 },
-  kasauli: { x: 74, y: 21 },
+  mkt: { x: 30, y: 35 },
+  travel: { x: 74, y: 21 },
 }
 
 export interface Rect {
@@ -31,19 +32,19 @@ const dy = (px: number) => (px / 392) * 100
 const at = (x: number, y: number): Point => ({ x, y })
 
 const S = NODE_AT.start
-const C = NODE_AT.coffee
+const D = NODE_AT.dealer
 const M = NODE_AT.movie
-const L = NODE_AT.lake
-const K = NODE_AT.kasauli
+const J = NODE_AT.mkt
+const T = NODE_AT.travel
 
 // stepped roads: every bend is a right angle
-const START_COFFEE = [S, at(C.x, S.y), C]
-const COFFEE_MOVIE = [C, at((C.x + M.x) / 2, C.y), at((C.x + M.x) / 2, C.y + dy(30)), at(M.x, C.y + dy(30)), M]
-const COFFEE_LAKE = [C, at(C.x, L.y + dy(40)), at(L.x, L.y + dy(40)), L]
-const LAKE_KASAULI = [L, at((L.x + K.x) / 2, L.y), at((L.x + K.x) / 2, L.y - dy(30)), at(K.x, L.y - dy(30)), K]
-const MOVIE_KASAULI = [M, at(M.x, K.y + dy(60)), at(K.x, K.y + dy(60)), K]
+const START_DEALER = [S, at(D.x, S.y), D]
+const DEALER_MOVIE = [D, at((D.x + M.x) / 2, D.y), at((D.x + M.x) / 2, D.y + dy(30)), at(M.x, D.y + dy(30)), M]
+const DEALER_MKT = [D, at(D.x, J.y + dy(40)), at(J.x, J.y + dy(40)), J]
+const MKT_TRAVEL = [J, at((J.x + T.x) / 2, J.y), at((J.x + T.x) / 2, J.y - dy(30)), at(T.x, J.y - dy(30)), T]
+const MOVIE_TRAVEL = [M, at(M.x, T.y + dy(60)), at(T.x, T.y + dy(60)), T]
 
-const ROADS = [START_COFFEE, COFFEE_MOVIE, COFFEE_LAKE, LAKE_KASAULI, MOVIE_KASAULI]
+const ROADS = [START_DEALER, DEALER_MOVIE, DEALER_MKT, MKT_TRAVEL, MOVIE_TRAVEL]
 
 const join = (...legs: Point[][]): Point[] => legs.flatMap((leg, i) => (i === 0 ? leg : leg.slice(1)))
 
@@ -59,20 +60,16 @@ interface Route {
 const route = (points: Point[], node = points.length - 1, through = false): Route => ({ points, node, through })
 
 /**
- * The drive from START to each stop. Coffee and the lake are reached from
- * below, where their signs leave no room to park (and coffee is right by
- * START), so the car drives through them and parks on their right, on the
- * road on to the movies or Kasauli.
+ * The drive from START to each stop. Dealer's choice and Majnu ka Tila are
+ * reached from below, where their signs leave no room to park (and dealer's
+ * choice is right by START), so the car drives through them and parks on their
+ * right, on the road on to the movies or the travel stop.
  */
 const ROUTES: Record<DateStop, Route> = {
-  coffee: route(join(START_COFFEE, COFFEE_MOVIE.slice(0, 2)), START_COFFEE.length - 1, true),
-  movie: route(join(START_COFFEE, COFFEE_MOVIE)),
-  lake: route(
-    join(START_COFFEE, COFFEE_LAKE, LAKE_KASAULI.slice(0, 2)),
-    START_COFFEE.length + COFFEE_LAKE.length - 2,
-    true,
-  ),
-  kasauli: route(join(START_COFFEE, COFFEE_LAKE, LAKE_KASAULI)),
+  dealer: route(join(START_DEALER, DEALER_MOVIE.slice(0, 2)), START_DEALER.length - 1, true),
+  movie: route(join(START_DEALER, DEALER_MOVIE)),
+  mkt: route(join(START_DEALER, DEALER_MKT, MKT_TRAVEL.slice(0, 2)), START_DEALER.length + DEALER_MKT.length - 2, true),
+  travel: route(join(START_DEALER, DEALER_MKT, MKT_TRAVEL)),
 }
 
 const toPx = (points: Point[], { w, h }: Size): Point[] =>
@@ -185,19 +182,19 @@ export function measureGeometry(
   car: Size,
 ): MapGeometry {
   const routes: Record<DateStop, Point[]> = {
-    coffee: toPx(ROUTES.coffee.points, size),
+    dealer: toPx(ROUTES.dealer.points, size),
     movie: toPx(ROUTES.movie.points, size),
-    lake: toPx(ROUTES.lake.points, size),
-    kasauli: toPx(ROUTES.kasauli.points, size),
+    mkt: toPx(ROUTES.mkt.points, size),
+    travel: toPx(ROUTES.travel.points, size),
   }
   // just right of the START square (clear of its ring), on the first stretch of road
-  const [from, corner] = routes.coffee
+  const [from, corner] = routes.dealer
   const home = Math.min(Math.max(0, startTile.right + GAP + 2 + car.w / 2 - from.x), segment(from, corner))
   const parkAt = (stop: DateStop) => Math.max(home, parkAlong(routes[stop], ROUTES[stop], blockers[stop], car))
   return {
     routes,
     home,
-    park: { coffee: parkAt('coffee'), movie: parkAt('movie'), lake: parkAt('lake'), kasauli: parkAt('kasauli') },
+    park: { dealer: parkAt('dealer'), movie: parkAt('movie'), mkt: parkAt('mkt'), travel: parkAt('travel') },
   }
 }
 
@@ -211,10 +208,14 @@ export interface ArtBox {
   h: number
 }
 
+/** blue, white, red, green, yellow: the five prayer-flag colours */
+const PRAYER_FLAG_COLORS = ['#3a7bd5', '#fff3e6', '#e8364f', '#3f8f4a', '#ffd166']
+
 /**
- * Background art for the map's current size: the ground band, the lake and
- * the hills. The lake and hills keep their concept offsets around their stops,
- * scaled evenly, so a wide desktop map doesn't stretch them.
+ * Background art for the map's current size: the ground band, the river and
+ * prayer flags by Majnu ka Tila, and the hills behind the travel stop. They keep
+ * their concept offsets around their stops, scaled evenly, so a wide desktop
+ * map doesn't stretch them.
  */
 export function mapArt({ w, h }: Size) {
   const s = Math.min(w / 350, h / 392)
@@ -234,12 +235,19 @@ export function mapArt({ w, h }: Size) {
           .join(' '),
     }
   }
-  const lake = around(L)
-  const hills = around(K)
+  // Majnu ka Tila sits on the Yamuna: the first map's lake is its river now, with prayer flags strung above it
+  const river = around(J)
+  // the travel stop keeps the hills (somewhere far, together)
+  const hills = around(T)
   return {
     groundTop: Math.round((300 / 392) * h),
-    lake: [lake.box(-53, -17.2, 140, 60), lake.box(-65, -5.2, 164, 36)],
-    ripples: [lake.box(-41, 2.8, 30, 4), lake.box(15, 18.8, 40, 4)],
+    river: [river.box(-53, -17.2, 140, 60), river.box(-65, -5.2, 164, 36)],
+    ripples: [river.box(-41, 2.8, 30, 4), river.box(15, 18.8, 40, 4)],
+    flagLine: river.box(-62, -38, 132, 2),
+    flags: Array.from({ length: 12 }, (_, i) => ({
+      ...river.box(-58 + i * 11, -37, 6, 8),
+      color: PRAYER_FLAG_COLORS[i % PRAYER_FLAG_COLORS.length],
+    })),
     hills: [hills.poly(-59, 37.68, 1, -42.32, 61, 37.68), hills.poly(-9, 37.68, 41, -22.32, 91, 37.68)],
     snow: hills.poly(-7, -32.32, 1, -42.32, 9, -32.32),
   }

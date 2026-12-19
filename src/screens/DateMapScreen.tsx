@@ -22,14 +22,14 @@ import {
   type Rect,
   type Size,
 } from '../lib/dateMap'
-import { SHOW_TIMES, STOP_NAME, TIME_NAME, isCompletePick, ticketLabel } from '../lib/datePlan'
+import { SHOW_TIMES, STOP_NAME, TIME_NAME, isCompletePick, isMapStop, ticketLabel } from '../lib/datePlan'
 import { stepped } from '../lib/easing'
 import { C } from '../lib/palette'
 import { preloadPlayerPhoto } from '../lib/photo'
 import { sfx } from '../lib/sound'
-import { ARROW_DOWN, ARROW_RIGHT, ARROW_UP, CAR, CLAPPER, COFFEE, HILLS, LAKE, STAR, type Sprite } from '../lib/sprites'
+import { ARROW_DOWN, ARROW_RIGHT, ARROW_UP, CAR, CLAPPER, GIFT, MOMOS, STAR, SUITCASE, type Sprite } from '../lib/sprites'
 import { livesFor, stageLabel } from '../lib/stage'
-import type { DatePick, DateStop, ShowTime, StepProps } from '../types'
+import type { DateStop, ShowTime, StepProps } from '../types'
 
 /** select: nothing picked yet · driving · showtime: at the movies, no time yet · arrived: the plan is set */
 type MapState = 'select' | 'driving' | 'showtime' | 'arrived'
@@ -38,21 +38,22 @@ const PROMPT: TypedSegment[] = [{ text: 'Pick our ' }, { text: 'first date', cla
 
 /** before her first pick: the next one after ~5 s without a tap */
 const IDLE_LINES = [
-  'Take your time. All four end with me, so pick your favourite scenery.',
+  'Take your time. All four end with me, so pick your favourite adventure.',
   "Still deciding? I'll wait. I've been practising.",
   'No tricks here. Whatever you tap is the plan. Promise.',
 ]
 /** hovering a stop on desktop, or tapping it (while the car drives there) */
 const TEASES: Record<DateStop, string> = {
-  coffee: 'Coffee & Chaos? Careful, I take both seriously.',
   movie: 'Hovering on the movie? I already picked the snacks.',
-  lake: 'Eyeing Sukna? Sunset, lake, me. Tough combo to beat.',
-  kasauli: "Kasauli is far, but I'd drive further for you. Just saying.",
+  travel: 'Road trip? I call shotgun next to you.',
+  mkt: "Majnu ka Tila? I'll order the momos, you pick the cafe.",
+  dealer: "Dealer's choice? Brave. I have plans.",
 }
+/** when the car arrives */
 const STOP_LINES: Record<Exclude<DateStop, 'movie'>, string> = {
-  coffee: 'Caffeine and me. Your heart rate is in danger.',
-  lake: 'Sunset, lake, me. Tough combo to beat.',
-  kasauli: "Bold. Pack a jacket, I'll bring the momos.",
+  travel: "You, me, and a window seat. I'll fight you for it. (You can have it.)",
+  mkt: "Momos, laphing, prayer flags and you. That's a full heart bar.",
+  dealer: "Trusting me with the surprise? Bold. I won't let you down.",
 }
 const MOVIE_LINES: Record<ShowTime, string> = {
   noon: 'Noon movie. Popcorn for breakfast. I respect the chaos.',
@@ -60,11 +61,14 @@ const MOVIE_LINES: Record<ShowTime, string> = {
   night: "Night movie. I'll save you the seat next to me.",
 }
 
+/** A plan on this map (older saved picks, e.g. coffee, aren't on it any more). */
+type MapPick = { pick: DateStop; showtime?: ShowTime }
+
 /** A finished plan, or null while the movie still needs a showtime. */
-const pickOf = (stop: DateStop, time: ShowTime | null): DatePick | null =>
+const pickOf = (stop: DateStop, time: ShowTime | null): MapPick | null =>
   stop !== 'movie' ? { pick: stop } : time ? { pick: stop, showtime: time } : null
 
-const reactionTo = (date: DatePick): string =>
+const reactionTo = (date: MapPick): string =>
   date.pick === 'movie' ? (date.showtime ? MOVIE_LINES[date.showtime] : TEASES.movie) : STOP_LINES[date.pick]
 
 interface StopInfo {
@@ -76,12 +80,12 @@ interface StopInfo {
 }
 
 const MAP_STOPS: StopInfo[] = [
-  { stop: 'coffee', icon: COFFEE, name: 'Coffee & Chaos' },
+  { stop: 'dealer', icon: GIFT, name: 'Dealer’s choice: a surprise' },
   { stop: 'movie', icon: CLAPPER, name: 'Movie date' },
-  { stop: 'lake', icon: LAKE, sub: 'Chandigarh', name: 'Sukna Lake walk, Chandigarh' },
-  { stop: 'kasauli', icon: HILLS, sub: 'hill-station day trip', name: 'Kasauli, hill-station day trip' },
+  { stop: 'mkt', icon: MOMOS, sub: 'momos & cafes', name: 'Majnu ka Tila: momos and cafes' },
+  { stop: 'travel', icon: SUITCASE, sub: 'some place, just us', name: 'Travel together: some place, just us' },
 ]
-const ICON: Record<DateStop, Sprite> = { coffee: COFFEE, movie: CLAPPER, lake: LAKE, kasauli: HILLS }
+const ICON: Record<DateStop, Sprite> = { movie: CLAPPER, travel: SUITCASE, mkt: MOMOS, dealer: GIFT }
 
 const IDLE_MS = 5000
 const SPEED = 240 // px per second
@@ -99,8 +103,11 @@ const LABEL = 'map-label px-[5px] py-[3px] text-[8px] short:text-[7px] lg:px-[6p
  */
 export function DateMapScreen({ level, stage, saved, onUpdate, onDone }: StepProps) {
   const reduced = useReducedMotion() ?? false
-  // back here again (PLAY AGAIN)? the plan she made is still on the map
-  const [restored] = useState(() => (isCompletePick(saved.q3) ? saved.q3 : null))
+  // back here again (PLAY AGAIN)? the plan she made is still on the map (if it's a stop on this map)
+  const [restored] = useState((): MapPick | null => {
+    const q3 = saved.q3
+    return isCompletePick(q3) && isMapStop(q3.pick) ? { pick: q3.pick, showtime: q3.showtime } : null
+  })
   const [state, setState] = useState<MapState>(restored ? 'arrived' : 'select')
   const [target, setTarget] = useState<DateStop | null>(restored?.pick ?? null)
   const [time, setTime] = useState<ShowTime | null>(restored?.showtime ?? null)
@@ -129,7 +136,7 @@ export function DateMapScreen({ level, stage, saved, onUpdate, onDone }: StepPro
     /** where the car stands: a stop, 'home' beside START, or null while it drives */
     parked: (restored?.pick ?? 'home') as DateStop | 'home' | null,
     /** the route it's on (they all leave START the same way) */
-    route: (restored?.pick ?? 'coffee') as DateStop,
+    route: (restored?.pick ?? 'dealer') as DateStop,
     trail: restored !== null,
     anim: null as ReturnType<typeof animate> | null,
     putt: 0,
@@ -192,7 +199,7 @@ export function DateMapScreen({ level, stage, saved, onUpdate, onDone }: StepPro
       )
     const g = measureGeometry(
       { w, h },
-      { coffee: blockersOf('coffee'), movie: blockersOf('movie'), lake: blockersOf('lake'), kasauli: blockersOf('kasauli') },
+      { dealer: blockersOf('dealer'), movie: blockersOf('movie'), mkt: blockersOf('mkt'), travel: blockersOf('travel') },
       rectOf(tile),
       { w: car.offsetWidth, h: car.offsetHeight },
     )
@@ -551,7 +558,7 @@ function DownArrow() {
   return <PixelSprite sprite={ARROW_DOWN} className="inline-block w-[7px] animate-blink align-middle lg:w-[14px]" />
 }
 
-/** A stop on the map: its tile, sign and (for the lake and Kasauli) a subtitle. */
+/** A stop on the map: its tile, sign and (for Majnu ka Tila and the travel stop) a subtitle. */
 function MapStop({
   info,
   hot,
@@ -640,18 +647,22 @@ function ShowTimes({
   )
 }
 
-/** Ground band, lake and hills behind the roads (shapes from the concept). */
+/** Ground band, the river and prayer flags by Majnu ka Tila, and the hills, behind the roads. */
 function MapArt({ size }: { size: Size }) {
   const art = useMemo(() => mapArt(size), [size])
   return (
     <>
       <rect x={0} y={art.groundTop} width={size.w} height={size.h - art.groundTop} fill="#3a0d2c" />
       <rect x={0} y={art.groundTop} width={size.w} height={4} fill={C.wine600} />
-      {art.lake.map((b, i) => (
+      {art.river.map((b, i) => (
         <rect key={i} x={b.x} y={b.y} width={b.w} height={b.h} fill="#1f3f7a" />
       ))}
       {art.ripples.map((b, i) => (
         <rect key={i} x={b.x} y={b.y} width={b.w} height={b.h} fill="#6ea8ff" />
+      ))}
+      <rect x={art.flagLine.x} y={art.flagLine.y} width={art.flagLine.w} height={art.flagLine.h} fill={C.lilac} />
+      {art.flags.map((b, i) => (
+        <rect key={i} x={b.x} y={b.y} width={b.w} height={b.h} fill={b.color} />
       ))}
       <polygon points={art.hills[0]} fill="#4a2a55" />
       <polygon points={art.hills[1]} fill="#3d2148" />

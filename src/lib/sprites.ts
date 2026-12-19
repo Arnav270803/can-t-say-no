@@ -291,10 +291,10 @@ export const WARNING: Sprite = {
 /* ---------------- Q3 date map (rows and colours from reference/q3-common.js) ---------------- */
 
 const MAP_PALETTE = {
-  S: C.blush, // steam
+  S: C.blush, // steam, gift shine
   C: C.cream,
-  D: '#d9c3b0', // cup shade
-  W: '#7a3b1e', // coffee, clapper stripes, boats
+  D: '#d9c3b0', // bamboo basket, momo pleats
+  W: '#7a3b1e', // suitcase straps, basket weave, clapper stripes
   P: C.pink,
   K: C.wine950,
   M: '#6b4a60', // mountain
@@ -307,20 +307,52 @@ const MAP_PALETTE = {
 
 const mapSprite = (rows: readonly string[]): Sprite => ({ rows, palette: MAP_PALETTE })
 
-/** 12 x 12 */
-export const COFFEE = mapSprite([
-  '..S.S.S.....',
-  '...S.S......',
-  '..S.S.S.....',
+/** 12 x 12: a gold suitcase with a heart sticker (travel together) */
+export const SUITCASE = mapSprite([
+  '....KKKK....',
+  '....K..K....',
+  '.KKKKKKKKKK.',
+  'KRRWRRRRWRRK',
+  'KRRWRPRPWRRK',
+  'KRRWRPPPWRRK',
+  'KRRWRRPRWRRK',
+  'KRRWRRRRWRRK',
+  'KRRWRRRRWRRK',
+  'KRRWRRRRWRRK',
+  '.KKKKKKKKKK.',
+  '.KK......KK.',
+])
+
+/** 12 x 12: steaming momos in a bamboo basket (Majnu ka Tila) */
+export const MOMOS = mapSprite([
+  '...S....S...',
+  '....S....S..',
+  '...S....S...',
   '............',
-  '.CCCCCCCCCC.',
-  'CDWWWWWWWWCC',
-  'CDWWWWWWWWCC',
-  'CDWWWWWWWWCC',
-  '.CWWWWWWWWC.',
-  '..CWWWWWWC..',
-  '...CCCCCC...',
-  '..PPPPPPPP..',
+  '..CCC...CCC.',
+  '.CDCDC.CDCDC',
+  '.CCCCC.CCCCC',
+  'DDDDDDDDDDDD',
+  'DWDWDWDWDWDW',
+  'DDDDDDDDDDDD',
+  '.DDDDDDDDDD.',
+  '............',
+])
+
+/** 12 x 12: a gift box with a gold bow (dealer's choice) */
+export const GIFT = mapSprite([
+  '..RR....RR..',
+  '...RR..RR...',
+  '....RRRR....',
+  'PPPPPRRPPPPP',
+  'PSSPPRRPPPPP',
+  'KKKKKKKKKKKK',
+  '.PPPPRRPPPP.',
+  '.PSPPRRPPPP.',
+  '.PPPPRRPPPP.',
+  '.PPPPRRPPPP.',
+  '.PPPPRRPPPP.',
+  '.PPPPRRPPPP.',
 ])
 
 /** 12 x 10 */
@@ -335,36 +367,6 @@ export const CLAPPER = mapSprite([
   'KCCCCCCKKCCK',
   'KCCCCCCCCCCK',
   'KKKKKKKKKKKK',
-])
-
-/** 12 x 12 */
-export const LAKE = mapSprite([
-  '.....MM.....',
-  '....MMMM....',
-  '...MMMMMM...',
-  '..MMmMMMMM..',
-  '.MMMMMMMMMM.',
-  'MMMMMMMMMMMM',
-  '..TTTTTTTT..',
-  '............',
-  'LLLLLLLLLLLL',
-  '.LWWLLLLWWL.',
-  'LLLLLLLLLLLL',
-  '.LLWWLLLLWL.',
-])
-
-/** 12 x 10 */
-export const HILLS = mapSprite([
-  '............',
-  '......M.....',
-  '.....MMM....',
-  '....MMmMM...',
-  '...MMMMMMM..',
-  '..MM.MMMMmM.',
-  '....TTT.....',
-  '...TTTTT....',
-  '..TTTTTTTTT.',
-  'TTTTTTTTTTTT',
 ])
 
 /* ---------------- Q4 sealed letter (rows from reference/q4-c2.html and q4.js) ---------------- */

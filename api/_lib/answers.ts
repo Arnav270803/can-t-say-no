@@ -1,10 +1,11 @@
-import type { Answers, DateStop, ShowTime } from '../../src/types.js'
+import type { Answers, DateStop, LegacyDateStop, ShowTime } from '../../src/types.js'
 
 /** Most a submission body may weigh (a full 1000-character letter of emoji still fits). */
 export const MAX_BODY_BYTES = 8 * 1024
 export const MAX_MESSAGE_CHARS = 1000
 
-const STOPS: readonly DateStop[] = ['coffee', 'movie', 'lake', 'kasauli']
+/** today's stops, plus the first map's (older saved answers and browser backups may still carry them) */
+const STOPS: readonly (DateStop | LegacyDateStop)[] = ['movie', 'travel', 'mkt', 'dealer', 'coffee', 'lake', 'kasauli']
 const SHOW_TIMES: readonly ShowTime[] = ['noon', 'evening', 'night']
 const PARTS = ['q1', 'q2', 'q3', 'q4']
 
@@ -14,7 +15,8 @@ const fail = (error: string): Parsed => ({ ok: false, error })
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 const hasOnly = (o: Record<string, unknown>, keys: string[]) => Object.keys(o).every((k) => keys.includes(k))
 const isCount = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 100_000
-const isStop = (v: unknown): v is DateStop => typeof v === 'string' && (STOPS as readonly string[]).includes(v)
+const isStop = (v: unknown): v is DateStop | LegacyDateStop =>
+  typeof v === 'string' && (STOPS as readonly string[]).includes(v)
 const isShowTime = (v: unknown): v is ShowTime => typeof v === 'string' && (SHOW_TIMES as readonly string[]).includes(v)
 
 /**
@@ -49,7 +51,7 @@ export function parseAnswers(input: unknown): Parsed {
 
   if (q3 !== undefined) {
     if (!isObject(q3) || !hasOnly(q3, ['pick', 'showtime']) || !isStop(q3.pick)) {
-      return fail('q3 must be { pick: coffee | movie | lake | kasauli, showtime? }')
+      return fail('q3 must be { pick: movie | travel | mkt | dealer, showtime? }')
     }
     if (q3.showtime !== undefined && !isShowTime(q3.showtime)) return fail('q3.showtime must be noon, evening or night')
     answers.q3 = isShowTime(q3.showtime) ? { pick: q3.pick, showtime: q3.showtime } : { pick: q3.pick }

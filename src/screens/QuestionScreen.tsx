@@ -24,12 +24,15 @@ import type { Box, FxItem, Point, StepProps } from '../types'
 /** idle: NO still works · warned: "THINK AGAIN" is up · armed: NO can never be pressed again */
 type Phase = 'idle' | 'warned' | 'armed'
 
+// breaks after "be" (two even lines on a phone); the \n is just a space on desktop
 const QUESTION: TypedSegment[] = [
-  { text: 'Can we go on an ' },
-  { text: 'official', className: 'text-gold' },
-  { text: ' date with u being my girl?' },
+  { text: 'Will you be\n' },
+  { text: 'my girl', className: 'text-gold' },
+  { text: ' again?' },
 ]
-const QUESTION_TEXT = QUESTION.map((s) => s.text).join('')
+const QUESTION_TEXT = QUESTION.map((s) => s.text)
+  .join('')
+  .replace(/\s+/g, ' ')
 const TAUNTS = ['MISS!', 'CAN’T CATCH ME!', 'NOPE!', 'TRY YES ;)', '404: NO NOT FOUND']
 /** stand-ins when a long taunt has no clean room */
 const SHORT_TAUNTS = ['MISS!', 'NOPE!']
@@ -431,7 +434,7 @@ export function QuestionScreen({ level, stage, onDone }: StepProps) {
         <span data-dodge-avoid className="px-tag">
           {PLAYER_NAME} SAYS
         </span>
-        <p className="font-vt text-[34px] leading-none text-cream short:text-[31px] min-[400px]:text-[38px] md:text-[48px] lg:text-[56px]">
+        <p className="font-vt text-[34px] leading-none whitespace-pre-line text-cream short:text-[31px] min-[400px]:text-[38px] md:text-[48px] md:whitespace-normal lg:text-[56px]">
           <span className="sr-only">{QUESTION_TEXT}</span>
           <span aria-hidden="true">
             <TypedText
